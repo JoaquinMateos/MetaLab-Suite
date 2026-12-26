@@ -30,7 +30,10 @@ class RandomSearchSolver(BaseSolver):
 
     def solve(self) -> np.ndarray:
         while self.queries < self.budget:
+            previous = self.best_value
             self.query(self.propose())  # one random point, one evaluation
+            if self.best_value < previous:  # new incumbent: record it for the GUI
+                self.trace(best=self.best_value, evaluations=self.queries)
         return self.best_x
 
 

@@ -8,12 +8,12 @@ importing it, locating a solver class, reading predictions and reference data
 
 from __future__ import annotations
 
-import importlib.util
 import inspect
 import json
-import sys
 from pathlib import Path
 from types import ModuleType
+
+from metalab.workspace import load_module  # noqa: F401  (re-exported for the autograders)
 
 
 # ---------------------------------------------------------------------------
@@ -47,17 +47,6 @@ def find_submission(submission_dir: Path) -> Path | None:
         if any(token in text for token in ("Base", "def solve", "def reoptimize")):
             return candidate
     return candidates[0] if candidates else None
-
-
-def load_module(path: Path) -> ModuleType:
-    """Import a submission's Python file as a module."""
-    sys.path.insert(0, str(path.parent))
-    spec = importlib.util.spec_from_file_location(f"submission_{path.stem}", path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot import {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def find_solver_class(module: ModuleType, base_cls: type) -> type:

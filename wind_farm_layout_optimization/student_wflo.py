@@ -35,22 +35,27 @@ from pathlib import Path
 
 import numpy as np
 
+from metalab.trace import Tracer
 from wind_farm_layout_optimization.given.simulator_wflo import WindFarmEnvironment
 
 
 # =============================================================================
 # The interface --- implement this
 # =============================================================================
-class BaseWFLOSolver(ABC):
+class BaseWFLOSolver(Tracer, ABC):
     """Abstract base class for every WFLO solver.
 
     A *trajectory-based* metaheuristic evolves a single incumbent layout. Use
     ``self.env`` to evaluate layouts and ``self.rng`` for reproducibility.
+
+    Record anything you want to plot with ``self.trace(name=value)`` (one call
+    per step); the series are saved with the run and drawn by the GUI.
     """
 
     name = "base"
 
     def __init__(self, env: WindFarmEnvironment, seed: int = 0) -> None:
+        super().__init__()
         self.env = env
         self.instance = env.instance
         self.seed = seed
@@ -102,11 +107,31 @@ class MySolver(BaseWFLOSolver):
         #         value = self.score(candidate)
         #         <accept or reject>
         #         self.record(best_value)
+        #         self.trace(best=best_value, current=value)  # optional: feed the GUI
         #     Hint: an infeasible candidate can be repaired or rejected. Check
         #     feasibility with self.env.is_feasible(candidate).
 
         # TODO 3 --- return the best feasible layout found.
         raise NotImplementedError("Implement MySolver.solve() --- see the TODO notes above.")
+
+
+def figures(data: dict):
+    """Optional: return your own matplotlib figures to show in the GUI.
+
+    ``data`` is the run result dict (``data["traces"]`` holds the series you
+    recorded with ``self.trace(...)``). Return a ``Figure``, a list of
+    ``Figure``, a list of ``(title, Figure)`` pairs, or ``{title: Figure}``.
+    Every figure is shown under "Your graphics" and saved as PNG under
+    ``solutions/figures/``.
+
+    Example::
+
+        from metalab import plots
+
+        def figures(data):
+            return [("my metric", plots.convergence_figure(data["traces"]["best"]))]
+    """
+    return []
 
 
 # =============================================================================
@@ -138,6 +163,7 @@ def run_cli(solver_cls: type[BaseWFLOSolver], argv: list[str] | None = None) -> 
         "layout": layout,
         "objective": report["expected_power_mw"],
         "history": solver.history,
+        "traces": solver.traces_dict(),
         "runtime_s": runtime,
         "report": report,
     }

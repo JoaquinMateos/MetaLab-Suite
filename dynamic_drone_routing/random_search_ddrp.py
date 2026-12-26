@@ -60,7 +60,14 @@ class RandomSearchPolicy(BaseSolver):
                 position[drone_id] = order.position
                 break
 
-        return {drone_id: route for drone_id, route in routes.items() if route}
+        dispatched = {drone_id: route for drone_id, route in routes.items() if route}
+        self.trace(  # one point per re-optimisation, shown + saved by the GUI
+            now=float(state.now),
+            pending=len(pending),
+            idle=len(idle),
+            routed=sum(len(route) for route in dispatched.values()),
+        )
+        return dispatched
 
 
 if __name__ == "__main__":

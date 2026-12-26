@@ -6,8 +6,8 @@
 This folder is the **DDRP assignment**. The **theory** (objective, capacity and
 battery constraints, the rolling-horizon idea) is in the companion document
 [`../docs/dynamic_drone_routing.pdf`](../docs/dynamic_drone_routing.pdf);
-**this README is the technical guide** to the simulation, the GUI and the
-autograder.
+**this README is the hands-on guide** to the GUI, your policy, your own
+graphics, the simulator and the autograder.
 
 > **The root of this folder contains only what you need:** your skeleton, the
 > random-search example, the data and this README. Everything provided is under
@@ -30,7 +30,290 @@ and in what order**, minimising `Distance + 1000 x Unserved + 10 x Swaps`.
 
 ---
 
-## 2. Simulation architecture
+## 2. Quick start — open the GUI
+
+From the **repository root**:
+
+```bash
+uv run streamlit run dynamic_drone_routing/given/app_ddrp.py
+```
+
+or from **inside this folder**:
+
+```bash
+uv run streamlit run given/app_ddrp.py
+```
+
+Streamlit prints a local URL (default <http://localhost:8501>); open it in your
+browser. If the `instances/` folder is empty, the GUI generates the default
+workdays automatically.
+
+### 2.1 The sidebar — what to run
+
+1. **JSON instance** — pick `toy.json` or `hard.json`.
+2. **Python solver script** — `random_search_ddrp.py`, `student_ddrp.py`, any
+   new `.py` file you create in this folder, or type a custom path.
+3. **Seed** and **Time limit (s)** — reproducibility seed and a hard wall/CPU
+   budget for the solver subprocess.
+4. **Run simulation** — runs the policy inside the SimPy engine, saves the
+   result and refreshes the view.
+5. **View controls** (shown after a run):
+   * **Map size** — Small / Medium / Large;
+   * **Mode** — **Step-by-step** or **Bulk (final)**;
+   * in step-by-step mode: **First / Prev / Next / Last**, a **Step (by event)**
+     slider, and **Play** with a chosen **Play speed (s/frame)**;
+   * **Show full paths** / **Also show full paths**.
+
+### 2.2 The Visualiser tab
+
+After a run you get:
+
+* **metric cards**: served/total orders, distance, swaps, validity, makespan;
+* the **map**: depot, orders (static, dynamic, delivered, not yet revealed),
+  drone paths up to the current time, oriented drone icons with a **battery
+  ring** and label, and the depot icon. **Dynamic orders light up as they
+  appear** over the timeline (grey -> orange) and turn green once delivered;
+* **status at the current time**: revealed, delivered, pending, clock;
+* the **event feed** (last 12 events up to `t`);
+* **Your graphics** (collapsed by default when empty): the numeric series you
+  recorded with `self.trace(...)` and every figure returned by your
+  `figures(data)` hook — see §4;
+* **Run JSON (without trajectories)**: the result dictionary without the big
+  arrays.
+
+The map draws **vector icons** by default (quadcopters, a warehouse depot,
+parcels). You can drop real PNGs named `drone.png`, `depot.png` and
+`package.png` into [`given/assets/`](given/assets/README.md) to use artwork
+instead.
+
+### 2.3 The Project files tab — edit without leaving the GUI
+
+Next to **Visualiser** there is a **Project files** tab:
+
+1. pick any text file of the repository (for example `student_ddrp.py`);
+2. edit it in the text box and press **Save** (**Revert** discards changes);
+3. use **Create a new file** to add e.g. `my_policy.py` under the repository;
+4. switch back to **Visualiser** and press **Run simulation** to see the effect.
+
+Only text files up to 400 KB are shown and paths cannot escape the repository.
+
+### 2.4 Where your results are saved
+
+| Output | File |
+| --- | --- |
+| Full run JSON (report, orders, trajectories, events, `traces`, runtime) | `solutions/<instance>_<solver>.json` |
+| Every displayed figure as PNG (map view, traces, custom figures) | `solutions/figures/<instance>_<solver>_<name>.png` |
+
+Both folders are git-ignored. A toast after each run shows the JSON path.
+
+---
+
+## 3. Folder structure
+
+```
+dynamic_drone_routing/
+├── README.md                     # this guide
+├── student_ddrp.py               # YOUR skeleton (BaseSolver + MySolver + figures template)
+├── random_search_ddrp.py         # the ONLY algorithm given (random search, uses self.trace)
+├── instances/                    # toy.json, hard.json (git-ignored)
+├── solutions/                    # your run JSON + figures/ (git-ignored)
+├── given/                        # provided tools — read, do not edit
+│   ├── simulator_ddrp.py         #   SimPy engine
+│   ├── generate_instances_ddrp.py#   builds the toy/hard workdays
+│   ├── assets/README.md          #   optional PNG icons (drone/depot/package)
+│   └── app_ddrp.py               #   Streamlit visualiser (thin plotting layer)
+└── autograder/
+    ├── ingestion.py              # per-event CPU timeout + validation
+    └── score.py                  # scoring
+```
+
+All commands below are run **from the repository root**, after `uv sync`.
+
+---
+
+## 4. Changing the solver
+
+Open `student_ddrp.py` (directly or in the **Project files** tab). It contains
+the abstract interface and an empty `MySolver`:
+
+```python
+class BaseSolver(Tracer, ABC):
+    def __init__(self, instance, seed=0): ...
+    @abstractmethod
+    def reoptimize(self, state: ReoptState) -> dict[int, list[int]]: ...
+
+class MySolver(BaseSolver):        # <- implement this
+    def reoptimize(self, state):
+        raise NotImplementedError
+```
+
+Implement `reoptimize(state)` by returning `{drone_id: [order_id, ...]}` for the
+currently **idle** drones (`state.idle_drones`), choosing from
+`state.pending_orders`. `state.now` is the current clock time and
+`state.instance` gives access to the depot, fleet and orders.
+
+Design questions:
+
+* how do you choose which orders to serve for each idle drone (nearest
+  neighbour, insertion, clustering, look-ahead)?
+* how do you decide the order **within** a route?
+* how do you react when a dynamic order arrives mid-route?
+
+Remember the hard constraints: total payload <= `state.instance.fleet.capacity`
+and the whole round trip (depot -> stops -> depot) <=
+`state.instance.fleet.max_range`. The simulator records any violation
+(`battery`, `payload`, `range`) and the autograder rejects it.
+
+Run your policy from the GUI, or from the terminal:
+
+```bash
+uv run python -m dynamic_drone_routing.student_ddrp \
+    --instance dynamic_drone_routing/instances/toy.json \
+    --out dynamic_drone_routing/solutions/toy_mysolver.json
+```
+
+Until you implement it, the command prints a friendly reminder.
+
+### Writing a brand-new policy file
+
+Create `my_policy.py` in this folder (the **Create** button in **Project files**
+works too). Subclass `BaseSolver` and end the file with:
+
+```python
+from dynamic_drone_routing.student_ddrp import BaseSolver, run_cli
+
+class MyPolicy(BaseSolver):
+    name = "my_policy"
+
+    def reoptimize(self, state):
+        ...
+
+if __name__ == "__main__":
+    run_cli(MyPolicy)
+```
+
+Any `.py` file in this folder automatically appears in the sidebar's solver
+list. Keep executable code under `if __name__ == "__main__":` (the GUI imports
+your file to render your custom figures).
+
+To use your policy directly in a script:
+
+```python
+from dynamic_drone_routing.given.simulator_ddrp import Instance, SimulationEnvironment
+from dynamic_drone_routing.student_ddrp import MySolver
+
+instance = Instance.load("dynamic_drone_routing/instances/toy.json")
+sim = SimulationEnvironment(instance, reoptimize=MySolver(instance).reoptimize)
+report = sim.run()
+print(report["objective"], report["valid"])
+```
+
+### The only algorithm given: random search
+
+```bash
+uv run python -m dynamic_drone_routing.random_search_ddrp \
+    --instance dynamic_drone_routing/instances/toy.json \
+    --out dynamic_drone_routing/solutions/toy_random.json
+```
+
+`RandomSearchPolicy` shuffles orders and idle drones and greedily appends each
+order to the first drone whose round trip fits the battery range and capacity.
+Read it to learn how to subclass `BaseSolver` and respect the constraints; then
+beat it.
+
+---
+
+## 5. Recording data and drawing your own graphics
+
+### 5.1 Record per-step data with `self.trace(...)`
+
+Every solver inherits from `metalab.trace.Tracer`. The engine calls
+`reoptimize(state)` at `t = 0` and at every dynamic order arrival; call
+`self.trace(...)` there with any keyword names you want:
+
+```python
+def reoptimize(self, state):
+    ...
+    self.trace(
+        now=float(state.now),
+        pending=len(state.pending_orders),
+        idle=len(state.idle_drones),
+        routed=sum(len(route) for route in dispatched.values()),
+    )
+    return dispatched
+```
+
+Values can be numbers, lists, `(x, y)` pairs or NumPy arrays/scalars; they are
+converted to JSON-friendly values and stored under `data["traces"]` in the run
+JSON. Every **numeric** series (or series of `(x, y)` pairs) is plotted
+automatically: one small figure per series inside **Your graphics**, and saved
+as PNG under `solutions/figures/`.
+
+### 5.2 Draw custom figures with `figures(data)`
+
+Define a function named `figures(data)` in your solver file (there is a
+template already in `student_ddrp.py`). The GUI calls it after each run with
+the result dictionary, shows the returned figures under **Your graphics** and
+saves them as PNGs:
+
+```python
+from metalab import plots
+
+def figures(data):
+    traces = data.get("traces") or {}
+    if "pending" not in traces:
+        return []
+    return [
+        ("pending orders over the day", plots.convergence_figure(
+            traces["pending"], xlabel="re-optimisation", ylabel="pending orders")),
+        ("routed per re-optimisation", plots.bar_figure(
+            list(range(len(traces["routed"]))), traces["routed"],
+            title="Orders dispatched", ylabel="orders")),
+    ]
+```
+
+`data` is the same dictionary that is saved to
+`solutions/<instance>_<solver>.json`:
+
+| Key | Contents |
+| --- | --- |
+| `solver` | policy `name` |
+| `instance` | workday name |
+| `depot` | depot coordinates |
+| `fleet` | `n_drones`, `capacity`, `max_range`, `speed`, `service_time` |
+| `orders` | list of orders (id, x, y, weight, release_time, static) |
+| `trajectories` | `{drone_id: [[t, x, y], ...]}` waypoint histories |
+| `events` | simulation event feed (`pause`, `resume`, dispatch, ...) |
+| `report` | served/unserved, distance, swaps, makespan, validity, violations |
+| `traces` | everything you recorded with `self.trace(...)` |
+| `runtime_s` | wall time of the simulation run |
+
+`metalab.plots` provides `convergence_figure(series, ...)`,
+`bar_figure(labels, first, second, ...)`, `trace_figures(traces)` and
+`save_figure(fig, path)`. You can also build any matplotlib figure yourself.
+
+### 5.3 Saving locally at the end
+
+The run JSON (with your `traces`) is written by `run_cli` to `--out`, and the
+GUI saves a copy automatically to `solutions/<instance>_<solver>.json`. Every
+PNG rendered in the GUI (the map view, auto trace plots and `figures(data)`
+outputs) goes to `solutions/figures/`. Both locations are git-ignored and ready
+to reference in your report.
+
+### 5.4 Editing the built-in visualiser (optional)
+
+The problem-specific drawing lives in `given/app_ddrp.py`: `figure_run(data, t,
+show_full_paths, workday)` renders the map at time `t`, and `data_aspect`,
+`position_at`, `battery_series`, `_draw_drone`, `_draw_depot` are its helpers.
+The app calls `gui.show_and_save_figure(ws, data, fig, "map", aspect=..., ...)`
+for the current frame. Edit or extend these functions if you want to change the
+built-in view (this only affects your local GUI; grading uses the simulator,
+not the app). You do not need to touch `given/` to add your own graphics —
+prefer `figures(data)`.
+
+---
+
+## 6. The simulation
 
 The engine is in `given/simulator_ddrp.py` and is built on
 [**SimPy**](https://simpy.readthedocs.io/), a process-based discrete-event
@@ -53,9 +336,9 @@ simulator. The dispatch policy is **pluggable**: you pass a callable
 1. **Start.** All static orders are released and `reoptimize()` is called to
    build the initial plan. Each idle drone is given a route.
 2. **Fly.** A `Drone` process flies its route leg by leg: `timeout(distance /
-   speed)` → deliver (`timeout(service_time)`) → next stop → return to the depot,
-   where the battery is **swapped instantly** (`battery = max_range`). Every
-   waypoint is timestamped for the visualiser.
+   speed)` -> deliver (`timeout(service_time)`) -> next stop -> return to the
+   depot, where the battery is **swapped instantly** (`battery = max_range`).
+   Every waypoint is timestamped for the visualiser.
 3. **Dynamic arrival.** `_dynamic_order_process` waits until each dynamic
    order's `release_time`; when it fires, the order is released and the engine
    calls `reoptimize()`. Because the policy runs **synchronously inside the
@@ -67,37 +350,18 @@ simulator. The dispatch policy is **pluggable**: you pass a callable
 5. **End.** The simulation runs until the `workday` horizon and returns a report
    (served / unserved, distance, swaps, re-optimisations, makespan, validity).
 
-A route is feasible when its **round trip** (depot → stops → depot) fits within
-`max_range` and its **total payload** is within `capacity`.
+### Feasibility guarantees
+
+The generator guarantees that each order is **individually** feasible (weight
+within `capacity`; a depot -> order -> depot round trip within `max_range`).
+Your policy must still respect **both** limits on the **whole route**, since a
+drone may carry several parcels at once.
 
 ---
 
-## 3. Folder structure
+## 7. Commands
 
-```
-dynamic_drone_routing/
-├── README.md                     # this guide
-├── student_ddrp.py               # YOUR skeleton (OOP: BaseSolver + MySolver)
-├── random_search_ddrp.py         # the ONLY algorithm given (a random search)
-├── instances/                    # toy.json, hard.json
-├── solutions/                    # solver outputs
-├── given/                        # provided tools — read, do not edit
-│   ├── simulator_ddrp.py         #   SimPy engine
-│   ├── generate_instances_ddrp.py#   builds the toy/hard workdays
-│   └── app_ddrp.py               #   Streamlit GUI
-└── autograder/
-    ├── ingestion.py              # per-event CPU timeout + validation
-    └── score.py                  # scoring
-```
-
----
-
-## 4. Commands
-
-All commands are run **from the repository root**, after `uv sync` (the GUI can
-also be run from inside this folder — see §4.3).
-
-### 4.1 Generate the workdays
+### 7.1 Generate the workdays
 
 ```bash
 uv run python -m dynamic_drone_routing.given.generate_instances_ddrp --name all
@@ -114,7 +378,7 @@ uv run python -m dynamic_drone_routing.given.generate_instances_ddrp --name hard
 * **hard** — 6 drones, Q = 2.5 kg, range = 34, clustered demand: 20 static + 25
   dynamic orders.
 
-### 4.2 Run the simulator
+### 7.2 Run the simulator demo
 
 ```bash
 uv run python -m dynamic_drone_routing.given.simulator_ddrp \
@@ -122,82 +386,25 @@ uv run python -m dynamic_drone_routing.given.simulator_ddrp \
 ```
 
 (The simulator demo uses the random-search policy; with your own policy, see
-§4.5.)
+§4.)
 
-### 4.3 Local GUI (Streamlit)
-
-Run the SimPy engine and inspect the day **in bulk** or **step by step** (a
-timeline slider), with the depot, orders, drone paths and the drones themselves.
-
-From **inside this folder**:
-
-```bash
-uv run streamlit run given/app_ddrp.py
-```
-
-or from the **repository root**:
+### 7.3 Launch the GUI
 
 ```bash
 uv run streamlit run dynamic_drone_routing/given/app_ddrp.py
 ```
 
-Streamlit prints a local URL (default <http://localhost:8501>). Pick a workday
-and a policy, press **Run simulation**, then scrub the timeline: **dynamic
-orders light up as they appear** (grey → orange) and turn green once delivered.
-The map draws **vector icons** (oriented quadcopters, a warehouse depot, parcels)
-plus a **battery ring** per drone; drop real PNGs named `drone.png`, `depot.png`
-and `package.png` into [`given/assets/`](given/assets/README.md) to use artwork
-instead.
-
-Every GUI also has a **Project files** tab: browse and edit any text file of the
-repository, save it, and run the simulation again to see the effect.
-
-### 4.4 Your skeleton — object-oriented
-
-Open `student_ddrp.py`. It contains the abstract interface and an empty
-`MySolver`:
-
-```python
-from dynamic_drone_routing.student_ddrp import BaseSolver
-
-class MySolver(BaseSolver):        # <- implement this
-    def reoptimize(self, state):
-        raise NotImplementedError
-```
-
-Implement `reoptimize` by returning one route per idle drone. Run it with:
+### 7.4 Run your policy (CLI)
 
 ```bash
 uv run python -m dynamic_drone_routing.student_ddrp \
-    --instance dynamic_drone_routing/instances/toy.json \
-    --out dynamic_drone_routing/solutions/toy_mysolver.json
-```
-
-Until you implement it, the command prints a friendly reminder.
-
-### 4.5 The only algorithm: random search
-
-```bash
-uv run python -m dynamic_drone_routing.random_search_ddrp \
-    --instance dynamic_drone_routing/instances/toy.json \
-    --out dynamic_drone_routing/solutions/toy_random.json
-```
-
-To use **your own** policy in the simulator:
-
-```python
-from dynamic_drone_routing.given.simulator_ddrp import Instance, SimulationEnvironment
-from dynamic_drone_routing.student_ddrp import MySolver
-
-instance = Instance.load("dynamic_drone_routing/instances/toy.json")
-sim = SimulationEnvironment(instance, reoptimize=MySolver(instance).reoptimize)
-report = sim.run()
-print(report["objective"], report["valid"])
+    --instance dynamic_drone_routing/instances/hard.json \
+    --out dynamic_drone_routing/solutions/hard_mysolver.json --seed 0
 ```
 
 ---
 
-## 5. Autograder (Codabench backend)
+## 8. Autograder (Codabench backend)
 
 * **`autograder/ingestion.py`** runs the submitted policy inside the SimPy
   engine with a **strict CPU timeout per dynamic event** (`--per-event-cpu`,
@@ -225,25 +432,16 @@ On Codabench the programs are invoked positionally as
 
 ---
 
-## 6. Feasibility guarantees
-
-The generator guarantees that each order is **individually** feasible (weight
-within `capacity`; a depot → order → depot round trip within `max_range`). Your
-policy must still respect **both** limits on the **whole route**, since a drone
-may carry several parcels at once. The simulator records any violation
-(`battery`, `payload`, `range`) and the autograder rejects it.
-
----
-
-## 7. Deliverables
+## 9. Deliverables
 
 1. `student_ddrp.py` implementing **one dispatch policy**
    `reoptimize(state) -> {drone_id: [order_id, ...]}`, using the simulator
    without modifying it.
 2. A comparison of your policy against the `RandomSearchPolicy` on `toy` and
-   `hard` (score, served count, makespan).
+   `hard` (score, served count, makespan), with your own figures from
+   `figures(data)` if you want.
 3. A short explanation of how you handle dynamic arrivals (re-optimisation
    frequency, greedy vs. look-ahead, restarts).
 
 > **Suite rule:** every problem folder ships with a README like this one,
-> documenting the context, the structure and the exact `uv run` commands.
+> focused on the GUI, changing the solver, and implementing your own graphics.

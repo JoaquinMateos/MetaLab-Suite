@@ -319,12 +319,12 @@ def main() -> None:
     data = st.session_state.get(gui.RUN_KEY)
     tab_view, tab_files = st.tabs(["Visualiser", "Project files"])
     with tab_view:
-        render_visualiser(data, workday)
+        render_visualiser(ws, data, workday)
     with tab_files:
         gui.file_explorer(ws)
 
 
-def render_visualiser(data: dict | None, workday: float) -> None:
+def render_visualiser(ws: ProblemWorkspace, data: dict | None, workday: float) -> None:
     if data is None:
         st.info("Pick a policy in the sidebar and press **Run simulation**.")
         return
@@ -409,8 +409,8 @@ def render_visualiser(data: dict | None, workday: float) -> None:
         st.session_state["_goto_last"] = True  # applied at the top of the next run
         st.rerun()
     else:
-        gui.show_figure(figure_run(data, t, show_full, workday=workday),
-                        aspect=aspect, max_height=max_h)
+        gui.show_and_save_figure(ws, data, figure_run(data, t, show_full, workday=workday),
+                                 "map", aspect=aspect, max_height=max_h)
 
     left, right = st.columns([3, 2])
     with left, st.expander("Event feed", expanded=True):
@@ -427,6 +427,9 @@ def render_visualiser(data: dict | None, workday: float) -> None:
             st.caption("No events yet.")
     with right, st.expander("Run JSON (without trajectories)"):
         st.json({k: v for k, v in data.items() if k not in ("trajectories", "events")})
+
+    with st.expander("Your graphics", expanded=bool(data.get("traces"))):
+        gui.render_student_graphics(ws, data)
 
 
 if __name__ == "__main__":

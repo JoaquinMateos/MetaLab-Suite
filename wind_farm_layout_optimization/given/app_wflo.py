@@ -174,13 +174,21 @@ def main() -> None:
                 ))
             left, right = st.columns([3, 2])
             with left:
-                gui.show_figure(figure_layout(env, data["layout"], scenario, draw_cones))
+                gui.show_and_save_figure(
+                    ws, data, figure_layout(env, data["layout"], scenario, draw_cones), "layout"
+                )
             with right:
                 history = data.get("history") or []
                 if history:
-                    gui.show_figure(convergence_figure(history, data.get("solver", "solver")))
+                    gui.show_and_save_figure(
+                        ws, data,
+                        convergence_figure(history, data.get("solver", "solver")),
+                        "convergence",
+                    )
                 else:
                     st.info("This solver did not report a convergence history.")
+            with st.expander("Your graphics", expanded=bool(data.get("traces"))):
+                gui.render_student_graphics(ws, data)
             with st.expander("Solver output (JSON)"):
                 st.json({k: v for k, v in data.items() if k != "layout"})
     with tab_files:

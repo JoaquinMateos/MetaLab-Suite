@@ -1,63 +1,57 @@
-"""Convergence bookkeeping shared by every trajectory-based metaheuristic.
+"""Record anything you want to plot, step by step, and save it with the run.
 
-A *trajectory* method (hill climbing, simulated annealing, tabu search, ...)
-walks a single candidate solution through the search space. Recording the
-quality of the incumbent after every iteration lets us plot a convergence curve
-and compare algorithms across problems.
+``Tracer`` is a tiny mixin used by every ``BaseSolver`` in the suite. Inside
+your solver, call it once per step with whatever you want to visualise later::
 
-The class is deliberately tiny and dependency-free apart from typing.
+    self.trace(best=best_value, mean=float(population.mean()))
+    self.trace(positions=population.copy())      # arrays become JSON lists
+
+Each keyword becomes a **named series** with one entry per call. At the end of
+the run the series are written into the result JSON under ``"traces"`` (which
+is saved under ``solutions/``), and the GUI draws every numeric series
+automatically in its "Your traces" section.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
 
 
-@dataclass
-class ConvergenceTrace:
-    """Records the best objective value seen over the course of a run.
+def to_jsonable(value: Any) -> Any:
+    """Convert numpy scalars/arrays and containers to JSON-friendly values."""
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, (list, tuple)):
+        return [to_jsonable(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): to_jsonable(v) for k, v in value.items()}
+    return value
 
-    Parameters
-    ----------
-    name:
-        Human readable name of the algorithm (e.g. ``"Simulated Annealing"``).
-    maximize:
-        ``True`` when larger objective values are better, ``False`` for
-        minimisation problems. Defaults to minimisation.
 
-    Examples
-    --------
-    >>> trace = ConvergenceTrace("Hill Climbing", maximize=False)
-    >>> trace.update(10.0, iteration=0)
-    >>> trace.update(8.5, iteration=1)
-    >>> trace.best
-    8.5
-    >>> trace.best_increments
-    [10.0, 8.5]
-    """
+class Tracer:
+    """Named per-step series collected by a solver for its graphics."""
 
-    name: str
-    maximize: bool = False
-    best: float | None = None
-    best_iteration: int = 0
-    best_increments: list[float] = field(default_factory=list)
-    iterations: list[int] = field(default_factory=list)
+    def __init__(self) -> None:
+        self.traces: dict[str, list[Any]] = {}
 
-    def is_improvement(self, value: float, current: float) -> bool:
-        """Return whether ``value`` improves on the incumbent ``current``."""
-        return value > current if self.maximize else value < current
+    def trace(self, **values: Any) -> None:
+        """Append one entry to each named series, e.g. ``self.trace(best=..., mean=...)``."""
+        for key, value in values.items():
+            self.traces.setdefault(key, []).append(to_jsonable(value))
 
-    def update(self, value: float, iteration: int) -> bool:
-        """Offer a new candidate objective value.
+    def traces_dict(self) -> dict[str, list[Any]]:
+        """The recorded series as a plain JSON-ready dictionary."""
+        return {key: list(series) for key, series in self.traces.items()}
 
-        Returns ``True`` when the incumbent was improved. ``best_increments``
-        always grows by one entry per iteration so that plotting a monotone
-        convergence curve is trivial.
-        """
-        improved = self.best is None or self.is_improvement(value, self.best)
-        if improved:
-            self.best = float(value)
-            self.best_iteration = iteration
-        self.iterations.append(iteration)
-        self.best_increments.append(self.best)  # type: ignore[arg-type]
-        return improved
+    def save_traces(self, path: str | Path) -> Path:
+        """Save the series to their own JSON file (optional: the run JSON has them too)."""
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(self.traces_dict(), indent=2), encoding="utf-8")
+        return path

@@ -140,9 +140,11 @@ def main() -> None:
             ])
             left, right = st.columns([3, 2])
             with left:
-                gui.show_figure(landscape_figure(data))
+                gui.show_and_save_figure(ws, data, landscape_figure(data), "landscape")
             with right:
-                gui.show_figure(convergence_figure(data))
+                gui.show_and_save_figure(ws, data, convergence_figure(data), "convergence")
+            with st.expander("Your graphics", expanded=bool(data.get("traces"))):
+                gui.render_student_graphics(ws, data)
             with st.expander("Solver output (JSON)"):
                 st.json({k: v for k, v in data.items()
                          if k not in ("trace", "solver_history")})

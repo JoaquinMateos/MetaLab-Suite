@@ -30,6 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
+from metalab.trace import Tracer
+
 
 class BudgetExhausted(RuntimeError):
     """Raised when a solver tries to evaluate beyond its evaluation budget."""
@@ -38,7 +40,7 @@ class BudgetExhausted(RuntimeError):
 # =============================================================================
 # The interface --- implement this
 # =============================================================================
-class BaseSolver(ABC):
+class BaseSolver(Tracer, ABC):
     """Abstract base class for every MMCO solver.
 
     Parameters
@@ -53,6 +55,9 @@ class BaseSolver(ABC):
         Seed for ``self.rng`` (a :class:`numpy.random.Generator`).
 
     Subclasses must set :attr:`name` and implement :meth:`solve`.
+
+    Record anything you want to plot with ``self.trace(name=value)`` (one call
+    per step / generation); the series are saved with the run and drawn by the GUI.
     """
 
     name = "base"
@@ -66,6 +71,7 @@ class BaseSolver(ABC):
         budget: int,
         seed: int = 0,
     ) -> None:
+        super().__init__()
         self.evaluate = evaluate  # the ONLY window onto the terrain
         self.dimension = int(dimension)
         self.lower = float(lower)
@@ -143,9 +149,29 @@ class MySolver(BaseSolver):
         # TODO 2 --- iterate while self.queries < self.budget, evaluating only
         #            through self.query(...) and steering the population toward
         #            better regions (mutation / crossover / velocity / ...).
+        #            Optional: self.trace(best=self.best_value, queries=self.queries)
 
         # TODO 3 --- return the best point found (self.best_x).
         raise NotImplementedError("Implement MySolver.solve() --- see the TODO notes above.")
+
+
+def figures(data: dict):
+    """Optional: return your own matplotlib figures to show in the GUI.
+
+    ``data`` is the run result dict (``data["traces"]`` holds the series you
+    recorded with ``self.trace(...)``). Return a ``Figure``, a list of
+    ``Figure``, a list of ``(title, Figure)`` pairs, or ``{title: Figure}``.
+    Every figure is shown under "Your graphics" and saved as PNG under
+    ``solutions/figures/``.
+
+    Example::
+
+        from metalab import plots
+
+        def figures(data):
+            return [("best value", plots.convergence_figure(data["traces"]["best"]))]
+    """
+    return []
 
 
 # =============================================================================
@@ -194,6 +220,7 @@ def run_cli(solver_cls: type[BaseSolver], argv: list[str] | None = None) -> dict
         "runtime_s": runtime,
         "error": error,
         "solver_history": [[int(q), float(v)] for q, v in solver.history],
+        "traces": solver.traces_dict(),
         **env.export(),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

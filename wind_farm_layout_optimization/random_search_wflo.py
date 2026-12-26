@@ -33,12 +33,14 @@ class RandomSearchSolver(BaseWFLOSolver):
         best_layout = self.env.random_layout(seed=self.seed)
         best_value = self.score(best_layout)
         self.record(best_value)
+        self.trace(best=best_value, candidate=best_value)  # series shown + saved by the GUI
         for _ in range(self.iterations):
             layout = self.env.random_layout(seed=int(self.rng.integers(1, 2**31)))
             value = self.score(layout)
             if value > best_value:
                 best_layout, best_value = layout, value
             self.record(best_value)
+            self.trace(best=best_value, candidate=value)
         return best_layout
 
 

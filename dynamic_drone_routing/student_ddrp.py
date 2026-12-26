@@ -38,6 +38,7 @@ from dynamic_drone_routing.given.simulator_ddrp import (
     ReoptState,
     SimulationEnvironment,
 )
+from metalab.trace import Tracer
 
 DEFAULT_INSTANCES_DIR = Path(__file__).resolve().parent / "instances"
 DEFAULT_SOLUTIONS_DIR = Path(__file__).resolve().parent / "solutions"
@@ -46,16 +47,20 @@ DEFAULT_SOLUTIONS_DIR = Path(__file__).resolve().parent / "solutions"
 # =============================================================================
 # The interface --- implement this
 # =============================================================================
-class BaseSolver(ABC):
+class BaseSolver(Tracer, ABC):
     """Abstract base class for every DDRP dispatch policy.
 
     ``self.instance`` is available for look-ahead; the *only* thing the engine
     asks of you is :meth:`reoptimize`.
+
+    Record anything you want to plot with ``self.trace(name=value)`` (one call
+    per re-optimisation); the series are saved with the run and drawn by the GUI.
     """
 
     name = "base"
 
     def __init__(self, instance: Instance, seed: int = 0) -> None:
+        super().__init__()
         self.instance = instance
         self.seed = seed
 
@@ -86,7 +91,28 @@ class MySolver(BaseSolver):
         # TODO 2 --- build a route per idle drone, checking, for every candidate
         #            order, the payload capacity and the round-trip battery.
         # TODO 3 --- return {drone.id: [order_id, ...]} (only non-empty routes).
+        # Optional: record what you want to plot, once per re-optimisation:
+        #     self.trace(pending=len(state.pending_orders), now=state.now)
         raise NotImplementedError("Implement MySolver.reoptimize() --- see the TODO notes.")
+
+
+def figures(data: dict):
+    """Optional: return your own matplotlib figures to show in the GUI.
+
+    ``data`` is the run result dict (``data["traces"]`` holds the series you
+    recorded with ``self.trace(...)``). Return a ``Figure``, a list of
+    ``Figure``, a list of ``(title, Figure)`` pairs, or ``{title: Figure}``.
+    Every figure is shown under "Your graphics" and saved as PNG under
+    ``solutions/figures/``.
+
+    Example::
+
+        from metalab import plots
+
+        def figures(data):
+            return [("pending orders", plots.convergence_figure(data["traces"]["pending"]))]
+    """
+    return []
 
 
 def build_policy(instance: Instance, seed: int = 0) -> Callable[[ReoptState], dict[int, list[int]]]:
@@ -117,7 +143,8 @@ def run_cli(solver_cls: type[BaseSolver], argv: list[str] | None = None) -> dict
     report = sim.run()
     runtime = time.perf_counter() - started
 
-    result = {"solver": solver.name, "runtime_s": runtime, **sim.export()}
+    result = {"solver": solver.name, "traces": solver.traces_dict(),
+              "runtime_s": runtime, **sim.export()}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2), encoding="utf-8")
 

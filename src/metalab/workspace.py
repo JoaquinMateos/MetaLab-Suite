@@ -15,6 +15,7 @@ with a wall-clock and a CPU timeout.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -22,6 +23,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,6 +37,20 @@ _TEXT_SUFFIXES = {
 }
 _TEXT_NAMES = {"LICENSE", ".gitignore", ".python-version"}
 _MAX_EDITABLE_BYTES = 400_000
+
+
+def load_module(path: str | Path, prefix: str = "module") -> ModuleType:
+    """Import a Python file as a module (used for submissions and figure hooks)."""
+    path = Path(path)
+    parent = str(path.parent.resolve())
+    if parent not in sys.path:
+        sys.path.insert(0, parent)
+    spec = importlib.util.spec_from_file_location(f"{prefix}_{path.stem}", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot import {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 # ---------------------------------------------------------------------------
@@ -159,11 +175,19 @@ class ProblemWorkspace:
 
     # -- project files (for the GUI editor) ---------------------------------
     def project_files(self) -> list[str]:
-        """Sorted repo-relative paths of editable text files (skip caches/venv)."""
+        """Sorted repo-relative paths of editable text files.
+
+        Skips caches, virtual environments and embedded git repositories (e.g. a
+        nested clone), which should never show up in the GUI editor.
+        """
         files: list[str] = []
         root = self.repo_root
         for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = sorted(d for d in dirnames if d not in _SKIP_DIRS)
+            current = Path(dirpath)
+            dirnames[:] = sorted(
+                d for d in dirnames
+                if d not in _SKIP_DIRS and not (current / d / ".git").exists()
+            )
             for name in sorted(filenames):
                 path = Path(dirpath) / name
                 if path.suffix.lower() not in _TEXT_SUFFIXES and name not in _TEXT_NAMES:

@@ -1,8 +1,8 @@
 # MetaLab Suite
 
-> An educational suite of **trajectory-based metaheuristic** problems — each one
+> An educational suite of **metaheuristic optimization** problems — each one
 > a self-contained folder with a simulator, a baseline solver, an instance
-> generator and an interactive **Streamlit GUI**.
+> generator and an interactive **Streamlit GUI** with a built-in code editor.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Managed with uv](https://img.shields.io/badge/managed%20with-uv-6E56CF.svg)](https://github.com/astral-sh/uv)
@@ -11,15 +11,17 @@
 
 ## What is this?
 
-MetaLab Suite is a teaching resource for **single-solution (trajectory)
-metaheuristics**: hill climbing, simulated annealing, tabu search, iterated
-local search and friends. Each folder is a complete, runnable optimisation
-problem where students can:
+MetaLab Suite is a teaching resource for **metaheuristics**: hill climbing,
+simulated annealing, tabu search, iterated local search, population-based
+methods and friends. Each folder is a complete, runnable optimisation problem
+where students can:
 
 1. **generate** reproducible instances,
 2. **run** a reference baseline solver,
 3. **explore** the solution space in a local web GUI,
-4. **plug in** their own metaheuristic and compare convergence curves.
+4. **edit their solver without leaving the GUI** (Project files tab),
+5. **record anything they need per step** and **draw their own figures**,
+6. **keep every run and every figure saved locally** under `solutions/`.
 
 Everything is managed with a single [**uv**](https://docs.astral.sh/uv/) project:
 one lockfile, one virtual environment, many problems.
@@ -34,8 +36,8 @@ one lockfile, one virtual environment, many problems.
 | [`dynamic_drone_routing/`](dynamic_drone_routing/README.md) | Dynamic Drone Routing Problem (DDRP) — **assignment** | minimise distance + unserved penalty | random search (example only) |
 | [`multimodal_continuous_optimization/`](multimodal_continuous_optimization/README.md) | Multimodal Continuous Optimization (MMCO) — **assignment** | find the global optimum within an evaluation budget | random sampling (example only) |
 
-> More problems are added over time. Each new folder ships with its own
-> comprehensive `README.md` (see the suite rule below).
+Each problem README is the place to start: it walks through the GUI, how to
+change the solver, and how to record data and plot your own graphics.
 
 ### Documentation
 
@@ -86,17 +88,172 @@ cd MetaLab-Suite
 # 2. create the environment (one venv for the whole suite)
 uv sync
 
-# 3. try the wind-farm assignment
+# 3. generate the default instances
 uv run python -m wind_farm_layout_optimization.given.generate_instances_wflo --name all
-uv run python -m wind_farm_layout_optimization.random_search_wflo \
-    --instance wind_farm_layout_optimization/instances/toy.json \
-    --out wind_farm_layout_optimization/solutions/toy_random.json
+uv run python -m dynamic_drone_routing.given.generate_instances_ddrp --name all
+uv run python -m multimodal_continuous_optimization.given.generate_instances_mmco --name all
+
+# 4. open a GUI (from the repository root)
 uv run streamlit run wind_farm_layout_optimization/given/app_wflo.py
+uv run streamlit run dynamic_drone_routing/given/app_ddrp.py
+uv run streamlit run multimodal_continuous_optimization/given/app_mmco.py
 ```
+
+Streamlit prints a local URL (default <http://localhost:8501>); open it in your
+browser.
 
 Add `--group dev` to be explicit about the development tools (pytest, ruff,
 ipykernel) — they are part of the `dev` dependency group and are installed by a
 plain `uv sync` as well.
+
+---
+
+## Using the GUIs
+
+All three GUIs share the same layout, built on `metalab.gui`.
+
+### Sidebar — choose what to run
+
+| Control | What it does |
+| --- | --- |
+| **Instance** | Pick an instance JSON; if none exist yet the GUI generates the defaults for you. |
+| **Solver** | Pick a solver script from the problem folder, or type a **custom path**. Any `.py` file you create in the problem folder appears in the list. |
+| **Seed** / **Time limit** | Reproducibility seed and the wall/CPU budget for the solver subprocess. |
+| **Run** | Runs the solver in a subprocess, saves the result and refreshes the view. |
+| Problem-specific **View** controls | WFLO: wake direction and cones. DDRP: map size, step-by-step timeline, playback. |
+
+### Visualiser tab
+
+Shows the metric cards, the problem's built-in figures, an expander with the
+solver output (JSON), and a **Your graphics** expander with everything your
+solver recorded or drew (see below).
+
+### Project files tab — edit code without leaving the GUI
+
+Next to **Visualiser** every GUI has a **Project files** tab:
+
+1. choose any text file of the repository from the **File** dropdown;
+2. edit it in the box and press **Save** (or **Revert** to discard changes);
+3. use **Create a new file** to add e.g. `my_solver.py` under the repository;
+4. switch back to **Visualiser** and press **Run** to see the effect.
+
+Only text files up to 400 KB are listed, and paths are checked so you cannot
+edit files outside the repository.
+
+### Where your results are saved
+
+Every run is saved locally (both folders are git-ignored):
+
+| Output | Location |
+| --- | --- |
+| Full run JSON (report, layouts/routes, `traces`, ...) | `<problem>/solutions/<instance>_<solver>.json` |
+| Every displayed figure as PNG | `<problem>/solutions/figures/<instance>_<solver>_<name>.png` |
+
+The GUI shows a toast with the exact JSON path after each run.
+
+---
+
+## How to change the solver
+
+* Open `student_<problem>.py` in the **Project files** tab (or in your editor).
+* Implement the single abstract method of `MySolver` (`solve` or `reoptimize`).
+  The docstring lists the design questions; the `random_search_<problem>.py`
+  file is the only complete algorithm given and a working example to copy.
+* Select `student_<problem>.py` in the sidebar and press **Run**.
+
+You can also add a brand-new script at the root of a problem folder (for
+example `my_method.py`). Define your class and end the file with:
+
+```python
+if __name__ == "__main__":
+    run_cli(MySolver)   # or run_cli(YourClass)
+```
+
+Every solver script follows the same command-line contract, which is also what
+the GUI and the autograders call:
+
+```bash
+uv run python -m <problem>.<solver_file> \
+    --instance <problem>/instances/toy.json \
+    --out <problem>/solutions/toy_yoursolver.json \
+    --seed 0
+```
+
+---
+
+## How to record data and draw your own graphics
+
+This is a three-step workflow that works identically in all three problems.
+
+### 1. Record whatever you need, step by step
+
+Every `BaseSolver` inherits from `metalab.trace.Tracer`. Inside your algorithm,
+call `self.trace(...)` once per iteration / re-optimisation with any keyword
+names you like:
+
+```python
+self.trace(best=best_value)
+self.trace(best=best_value, current=value, temperature=temperature)
+self.trace(population=population.copy())  # NumPy arrays become JSON lists
+```
+
+Every keyword becomes a named series (`data["traces"]["best"]`, ...) that is
+written into the run JSON and saved locally with the rest of the run.
+
+### 2. Let the GUI plot them — or write `figures(data)`
+
+* All **numeric series** (plain numbers or `(x, y)` pairs) are plotted
+  automatically: one small convergence figure each, inside **Your graphics**,
+  and saved as PNG under `solutions/figures/`.
+* For **custom plots**, define a function `figures(data)` in your solver script.
+  The GUI imports your solver file, calls `figures(data)` after the run and
+  displays + saves every returned figure. `data` is the run result dictionary
+  (the same JSON that is saved under `solutions/`, including `data["traces"]`).
+
+```python
+from metalab import plots
+
+def figures(data):
+    traces = data.get("traces") or {}
+    figures = []
+    if "best" in traces:
+        figures.append(("best so far", plots.convergence_figure(traces["best"])))
+    if "current" in traces:
+        figures.append(("candidate values", plots.convergence_figure(
+            traces["current"], color="#dc2626", title="Sampled values")))
+    return figures
+```
+
+Return shapes accepted by the hook: one `Figure`; a list of `Figure`; a list
+of `(title, Figure)` pairs; or a `{title: Figure}` dictionary. Any matplotlib
+figure works — build it from `data["traces"]`, the final solution or the report.
+
+`metalab.plots` ships quick builders: `convergence_figure(series, ...)` and
+`bar_figure(labels, first, second, ...)`, plus `save_figure(fig, path)` if you
+also want to save figures from a standalone script.
+
+### 3. Everything is saved locally at the end
+
+| What | File |
+| --- | --- |
+| Your recorded traces + full report/solution | `<problem>/solutions/<instance>_<solver>.json` |
+| Auto trace plots and `figures(data)` outputs | `<problem>/solutions/figures/<instance>_<solver>_<name>.png` |
+
+The solver's `run_cli` writes the JSON (including `"traces"`); the GUI saves
+both the JSON and the PNGs for the selected run. Both locations are git-ignored
+and ready to attach to your report.
+
+> Keep executable code in a solver file under `if __name__ == "__main__":`.
+> The GUI imports the file in-process to call `figures(data)`, so top-level code
+> outside that guard would run when the figures are rendered.
+
+### Editing the built-in visualiser (optional)
+
+If you want to change the problem's **built-in** figures (rather than adding
+your own), edit the `figure_*` functions in `given/app_<problem>.py`. They
+receive the same run `data` dictionary and return a matplotlib `Figure`; the
+GUI shows and saves them with `gui.show_and_save_figure(ws, data, fig, "name")`.
+This only affects your local GUI — grading uses the simulator, not the app.
 
 ---
 
@@ -116,15 +273,17 @@ MetaLab Suite/
 ├── src/
 │   └── metalab/                   # shared layer used by every problem
 │       ├── __init__.py
-│       ├── trace.py               # ConvergenceTrace (convergence curves)
-│       ├── workspace.py           # ProblemWorkspace + solver subprocess runner
-│       ├── gui.py                 # Streamlit base (sidebar, figures, file editor)
+│       ├── trace.py               # Tracer: record per-step series for graphics
+│       ├── plots.py               # ready-made matplotlib figures + save_figure
+│       ├── workspace.py           # ProblemWorkspace + loader + solver runner
+│       ├── gui.py                 # Streamlit base: sidebar, figures, traces,
+│       │                          #   local PNG/JSON saving, Project files tab
 │       └── scoring.py             # Codabench ingestion/score plumbing
 ├── wind_farm_layout_optimization/ # Problem #1 — student assignment
 │   ├── student_wflo.py            # YOUR FILE: OOP skeleton (BaseWFLOSolver + MySolver)
 │   ├── random_search_wflo.py      # the ONLY algorithm given (random search)
 │   ├── instances/  solutions/     # data / your outputs (git-ignored)
-│   ├── given/                     # provided — do not edit
+│   ├── given/                     # provided — read, do not edit
 │   │   ├── simulator_wflo.py      #   WindFarmEnvironment (Jensen wakes)
 │   │   ├── generate_instances_wflo.py
 │   │   └── app_wflo.py            #   Streamlit GUI
@@ -133,9 +292,10 @@ MetaLab Suite/
 │   ├── student_ddrp.py            # YOUR FILE: OOP skeleton (BaseSolver + MySolver)
 │   ├── random_search_ddrp.py      # the ONLY algorithm given (random search)
 │   ├── instances/  solutions/     # data / your outputs (git-ignored)
-│   ├── given/                     # provided — do not edit
+│   ├── given/                     # provided — read, do not edit
 │   │   ├── simulator_ddrp.py      #   SimPy engine
 │   │   ├── generate_instances_ddrp.py
+│   │   ├── assets/                #   optional PNG icons (drone/depot/package)
 │   │   └── app_ddrp.py            #   Streamlit visualiser
 │   └── autograder/                # Codabench ingestion.py + score.py
 └── multimodal_continuous_optimization/   # Problem #3 — budget-constrained optimization
@@ -144,7 +304,7 @@ MetaLab Suite/
     ├── run_local.py               # terminal test harness
     ├── README.md                  # technical guide
     ├── instances/  solutions/     # data / your outputs (git-ignored)
-    ├── given/                     # provided — do not edit
+    ├── given/                     # provided — read, do not edit
     │   ├── simulator_mmco.py      #   environment engine (evaluation budget)
     │   ├── generate_instances_mmco.py
     │   └── app_mmco.py            #   Streamlit visualiser
@@ -159,28 +319,33 @@ the provided tools and the autograder are tucked into subfolders.
 
 | Path | Purpose |
 | --- | --- |
-| `student_<problem>.py` | **Your file**: OOP skeleton (abstract base + `MySolver`) |
-| `random_search_<problem>.py` | The **only** algorithm given (random search, OOP) |
-| `instances/`, `solutions/` | Data and your outputs |
+| `student_<problem>.py` | **Your file**: OOP skeleton (abstract base + `MySolver`) and a `figures(data)` template |
+| `random_search_<problem>.py` | The **only** algorithm given (random search, OOP); also shows `self.trace(...)` |
+| `instances/`, `solutions/` | Data and your outputs (run JSON + `figures/*.png`) |
 | `given/simulator_<problem>.py` | Provided: the objective / simulation (the "ground truth") |
 | `given/generate_instances_<problem>.py` | Provided: builds the `toy` and `hard` instances |
-| `given/app_<problem>.py` | Provided: Streamlit GUI (a thin layer over `metalab.gui`) |
+| `given/app_<problem>.py` | Provided: Streamlit GUI (a thin plotting layer over `metalab.gui`) |
 | `autograder/ingestion.py`, `autograder/score.py` | Backend: Codabench autograder |
-| `README.md` | Technical guide (referenced by the problem's PDF) |
+| `README.md` | Technical guide: GUI tour, solver workflow, graphics guide |
 
-### Shared GUI base
+### Shared layer (`src/metalab/`)
 
-The three GUIs do **not** duplicate their scaffolding: `metalab.gui` provides
-the page setup, the sidebar (instance, solver, seed, time limit, Run), the
-subprocess execution with timeout/error handling and the figure rendering;
-`metalab.workspace` provides the workspace layout and the solver runner; and
-`metalab.scoring` provides the Codabench ingestion/score plumbing. Each
-`given/app_<problem>.py` only defines its problem-specific `figure_*` function
-and a `main()` of a few lines.
+The three GUIs do **not** duplicate their scaffolding:
 
-Every GUI also ships a **Project files** tab: browse and edit any text file of
-the repository, **Save** it (or create a new file), switch back to the
-Visualiser tab and press **Run** to see the effect immediately.
+* `metalab.trace` — `Tracer` mixin: `self.trace(name=value)` records per-step
+  series into the run JSON.
+* `metalab.plots` — `convergence_figure`, `bar_figure`, `trace_figures`,
+  `save_figure`.
+* `metalab.workspace` — `ProblemWorkspace` (instances, solvers, project files,
+  safe read/write), `load_module`, and the single `run_solver_script` with
+  wall/CPU timeout.
+* `metalab.gui` — Streamlit chrome: sidebar, run + error handling, figure
+  sizing, `show_and_save_figure`, `render_student_graphics` (auto traces +
+  `figures(data)` hook), and `file_explorer` (Project files tab).
+* `metalab.scoring` — Codabench ingestion/score plumbing.
+
+Each `given/app_<problem>.py` only defines its problem-specific `figure_*`
+functions and a short `main()`.
 
 ---
 
@@ -210,9 +375,10 @@ uv run pytest           # run the test suite
 ## The README rule
 
 > **Whenever a problem folder is finished, it gets a comprehensive `README.md`
-> documenting (1) the problem context, (2) the folder structure, and (3) the
-> exact `uv run …` commands to launch the local GUI, the baseline solver and
-> the instance generator.**
+> focused on the student workflow: how to use the GUI, how to change the solver
+> and add their own graphics (recording traces, `figures(data)`, local saving),
+> the folder structure, and the exact `uv run …` commands to launch the GUI,
+> the baseline solver and the instance generator.**
 
 This keeps every problem self-explanatory and the suite consistent.
 

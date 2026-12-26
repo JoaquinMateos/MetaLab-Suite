@@ -23,7 +23,9 @@ from dynamic_drone_routing.given.generate_instances_ddrp import build as build_d
 from dynamic_drone_routing.given.simulator_ddrp import ReoptState, SimulationEnvironment
 from dynamic_drone_routing.random_search_ddrp import RandomSearchPolicy
 from metalab import gui as gui_lib
+from metalab import plots as plots_lib
 from metalab import scoring as scoring_lib
+from metalab.trace import Tracer
 from metalab.workspace import ProblemWorkspace, run_solver_script
 from multimodal_continuous_optimization import run_local
 from multimodal_continuous_optimization.autograder.ingestion import run_solver
@@ -95,6 +97,7 @@ def test_wflo_random_search_solver() -> None:
     assert len(solver.history) == 51  # initial + 50 iterations
     assert solver.history == sorted(solver.history)  # best-so-far is monotone
     assert env.evaluate(layout)["expected_power_mw"] == solver.history[-1]
+    assert len(solver.traces["best"]) == 51 and len(solver.traces["candidate"]) == 51
 
 
 def test_wflo_skeleton_raises_until_implemented() -> None:
@@ -414,6 +417,11 @@ def test_workspace_discovery_and_safe_io(tmp_path: Path) -> None:
     assert tmp_ws.read_text("notes/hello.txt") == "hi"
     assert "notes/hello.txt" in tmp_ws.project_files()
 
+    nested = tmp_path / "nested_clone"
+    (nested / ".git").mkdir(parents=True)
+    (nested / "copy.txt").write_text("skip me", encoding="utf-8")
+    assert "nested_clone/copy.txt" not in tmp_ws.project_files()
+
 
 def test_scoring_io_helpers(tmp_path: Path) -> None:
     inst_dir = tmp_path / "instances"
@@ -436,3 +444,59 @@ def test_gui_figure_helpers() -> None:
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
     assert gui_lib.fit_width(2.0, max_height=500) == 1000
     assert gui_lib.fit_width(0.1, max_height=500) == 360
+
+
+def test_tracer_records_numpy_and_trace_figures() -> None:
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    tracer = Tracer()
+    tracer.trace(best=np.float64(1.5), positions=np.array([[1.0, 2.0], [3.0, 4.0]]))
+    tracer.trace(best=1.0, positions=np.array([[5.0, 6.0], [7.0, 8.0]]))
+    traces = tracer.traces_dict()
+    assert traces["best"] == [1.5, 1.0]
+    assert traces["positions"][0] == [[1.0, 2.0], [3.0, 4.0]]
+
+    figs = plots_lib.trace_figures({"best": traces["best"], "labels": ["a", "b"]})
+    assert list(figs) == ["best"]
+    assert all(fig.axes for fig in figs.values())
+    for fig in figs.values():
+        plt.close(fig)
+
+    pair_fig = plots_lib.convergence_figure([(1, 2.0), (2, 1.0)])
+    assert pair_fig.axes[0].lines[0].get_xdata().tolist() == [1, 2]
+    plt.close(pair_fig)
+
+
+def test_figures_hook_and_local_saving(tmp_path: Path) -> None:
+    import matplotlib.pyplot as plt
+
+    solver_file = tmp_path / "my_solver.py"
+    solver_file.write_text(
+        "import matplotlib.pyplot as plt\n"
+        "from matplotlib.figure import Figure\n"
+        "\n"
+        "def figures(data):\n"
+        "    fig, ax = plt.subplots()\n"
+        "    ax.plot(data['traces']['best'])\n"
+        "    return [('recorded', fig), Figure()]\n",
+        encoding="utf-8",
+    )
+    ws = ProblemWorkspace(folder=tmp_path / "prob", repo_root=tmp_path)
+    data = {"instance": "toy", "solver": "my_solver", "solver_path": "my_solver.py",
+            "traces": {"best": [3.0, 2.0, 1.0]}}
+
+    figs = gui_lib.solver_figures(ws, data)
+    assert [name for name, _ in figs] == ["recorded", "figure_2"]
+    saved = gui_lib.save_figure(ws, data, figs[0][1], "recorded")
+    assert saved == "prob/solutions/figures/toy_my_solver_recorded.png"
+    assert (tmp_path / saved).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    plt.close(figs[1][1])
+
+    # Each random-search example records traces for the GUI.
+    instance = build_ddrp("toy", seed=0)
+    policy = RandomSearchPolicy(instance, seed=0)
+    SimulationEnvironment(instance, reoptimize=policy.reoptimize, seed=0).run()
+    assert len(policy.traces["pending"]) >= 1
+    assert len(plots_lib.trace_figures(policy.traces)) >= 1
+    plt.close("all")

@@ -1,14 +1,12 @@
-"""MetaLab Suite — shared helpers for trajectory-based metaheuristic problems.
+"""Shared, problem-agnostic helpers for the MetaLab Suite problems.
 
-This package holds code that is genuinely problem-agnostic and reused across
-every problem folder in the suite: convergence-trace bookkeeping, plotting
-utilities and small numerical helpers.
-
-Each problem folder (``wind_farm_layout_optimization/``,
-``dynamic_drone_routing/``, ...) owns its own models, instance generator,
-baseline solver and Streamlit app. Only the truly common pieces live here.
+* :class:`~metalab.trace.Tracer` -- record per-step series for your graphics.
+* :mod:`metalab.plots` -- ready-made matplotlib figures.
+* :mod:`metalab.workspace` -- problem folders, discovery and the solver runner.
+* :mod:`metalab.gui` -- the shared Streamlit base (sidebar, figures, file editor).
+* :mod:`metalab.scoring` -- Codabench ingestion/score plumbing.
 """
 
-from metalab.trace import ConvergenceTrace
+from metalab.trace import Tracer
 
-__all__ = ["ConvergenceTrace"]
+__all__ = ["Tracer"]
