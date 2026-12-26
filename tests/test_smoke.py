@@ -20,7 +20,13 @@ from dynamic_drone_routing.autograder.ingestion import (
 from dynamic_drone_routing.autograder.score import compute_scores as compute_ddrp_scores
 from dynamic_drone_routing.given.generate_instances_ddrp import assert_feasible
 from dynamic_drone_routing.given.generate_instances_ddrp import build as build_ddrp
-from dynamic_drone_routing.given.simulator_ddrp import ReoptState, SimulationEnvironment
+from dynamic_drone_routing.given.simulator_ddrp import (
+    Instance as DDRPInstance,
+)
+from dynamic_drone_routing.given.simulator_ddrp import (
+    ReoptState,
+    SimulationEnvironment,
+)
 from dynamic_drone_routing.random_search_ddrp import RandomSearchPolicy
 from metalab import gui as gui_lib
 from metalab import plots as plots_lib
@@ -44,6 +50,9 @@ from multimodal_continuous_optimization.given.simulator_mmco import (
     EvaluationBudgetExceeded,
     SignalEnvironment,
 )
+from multimodal_continuous_optimization.given.simulator_mmco import (
+    Instance as MMCOInstance,
+)
 from multimodal_continuous_optimization.random_search_mmco import (
     RandomSearchSolver as MMCORandomSearchSolver,
 )
@@ -55,7 +64,10 @@ from multimodal_continuous_optimization.student_mmco import (
 from wind_farm_layout_optimization import student_wflo
 from wind_farm_layout_optimization.autograder.score import compute_scores
 from wind_farm_layout_optimization.given.generate_instances_wflo import build as build_wflo
-from wind_farm_layout_optimization.given.simulator_wflo import WindFarmEnvironment
+from wind_farm_layout_optimization.given.simulator_wflo import (
+    WindFarmEnvironment,
+    WindFarmInstance,
+)
 from wind_farm_layout_optimization.random_search_wflo import RandomSearchSolver
 
 
@@ -434,6 +446,21 @@ def test_scoring_io_helpers(tmp_path: Path) -> None:
     res_dir.mkdir(parents=True)
     (res_dir / "predictions.json").write_text(json.dumps({"instances": {}}))
     assert scoring_lib.load_predictions(tmp_path / "out") == {"instances": {}}
+
+
+def test_shared_instances_match_seed_zero_builders() -> None:
+    # The committed toy/hard files are the shared benchmark for all students:
+    # rebuilding with the default seed (0) must reproduce them exactly.
+    checks = [
+        ("wind_farm_layout_optimization", WindFarmInstance, build_wflo),
+        ("dynamic_drone_routing", DDRPInstance, build_ddrp),
+        ("multimodal_continuous_optimization", MMCOInstance, build_mmco),
+    ]
+    for folder, instance_cls, builder in checks:
+        for name in ("toy", "hard"):
+            committed = instance_cls.load(Path(folder) / "instances" / f"{name}.json")
+            rebuilt = builder(name, seed=0)
+            assert committed.to_dict() == rebuilt.to_dict(), f"{folder}/{name}.json drifted"
 
 
 def test_gui_figure_helpers() -> None:

@@ -1,0 +1,16 @@
+{
+  "name": "toy",
+  "function": "rastrigin",
+  "dimension": 2,
+  "bounds": [
+    -5.12,
+    5.12
+  ],
+  "optimum": [
+    0.9817413747201845,
+    -1.6501688357405777
+  ],
+  "max_evaluations": 2000,
+  "tolerance": 0.0001,
+  "seed": 0
+}

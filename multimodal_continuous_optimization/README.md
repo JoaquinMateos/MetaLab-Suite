@@ -44,8 +44,10 @@ uv run streamlit run given/app_mmco.py
 ```
 
 Streamlit prints a local URL (default <http://localhost:8501>); open it in your
-browser. If the `instances/` folder is empty, the GUI generates the default
-terrains automatically.
+browser. The shared benchmark terrains (`instances/toy.json`, `instances/hard.json`,
+generated with the fixed default seed 0) are committed in the repository, so
+every student works on the same data. If the folder is ever empty, the GUI
+regenerates them with seed 0 automatically.
 
 ### 2.1 The sidebar — what to run
 
@@ -103,7 +105,7 @@ multimodal_continuous_optimization/
 ├── student_mmco.py                    # YOUR file: BaseSolver (black box) + MySolver + figures template
 ├── random_search_mmco.py              # the ONLY algorithm given (random search, uses self.trace)
 ├── run_local.py                       # terminal test harness
-├── instances/                         # toy.json, hard.json (git-ignored)
+├── instances/                         # shared toy.json, hard.json (seed 0, committed)
 ├── solutions/                         # your run JSON + figures/ (git-ignored)
 ├── given/                             # provided — read, do not edit
 │   ├── __init__.py
@@ -358,6 +360,13 @@ uv run python -m multimodal_continuous_optimization.given.generate_instances_mmc
 | `--name` | `all` | `toy`, `hard` or `all` |
 | `--seed` | `0` | seed stored in the instance (drives the optimum location) |
 | `--out-dir` | `multimodal_continuous_optimization/instances` | output directory |
+
+The committed `toy.json` and `hard.json` are the **shared terrains** for the
+whole class: the default `--seed 0` reproduces the toy optimum location (the
+`hard` Schwefel optimum is fixed at its domain minimum), byte-for-byte. If you
+want extra terrains for experiments, write them elsewhere (`--out-dir
+/tmp/mmco_extra --seed 42`) so you keep the shared files untouched and
+comparable.
 
 * **toy** — 2-D **Rastrigin**, budget **2 000** evaluations. Dense, regular
   false positives around one signal; easy to visualise.

@@ -43,8 +43,10 @@ uv run streamlit run given/app_wflo.py
 ```
 
 Streamlit prints a local URL (default <http://localhost:8501>); open it in your
-browser. If the `instances/` folder is empty, the GUI generates the default
-instances automatically.
+browser. The shared benchmark instances (`instances/toy.json`, `instances/hard.json`,
+generated with the fixed default seed 0) are committed in the repository, so
+every student works on the same data. If the folder is ever empty, the GUI
+regenerates them with seed 0 automatically.
 
 ### 2.1 The sidebar — what to run
 
@@ -103,7 +105,7 @@ wind_farm_layout_optimization/
 ├── README.md                     # this guide
 ├── student_wflo.py               # YOUR skeleton (BaseWFLOSolver + MySolver + figures template)
 ├── random_search_wflo.py         # the ONLY algorithm given (random search, uses self.trace)
-├── instances/                    # toy.json, hard.json (git-ignored)
+├── instances/                    # shared toy.json, hard.json (seed 0, committed)
 ├── solutions/                    # your run JSON + figures/ (git-ignored)
 ├── given/                        # provided tools — read, do not edit
 │   ├── simulator_wflo.py         #   WindFarmEnvironment (Jensen wake physics)
@@ -303,6 +305,11 @@ uv run python -m wind_farm_layout_optimization.given.generate_instances_wflo --n
 | `--name` | `all` | `toy`, `hard` or `all` |
 | `--seed` | `0` | seed stored in the instance |
 | `--out-dir` | `wind_farm_layout_optimization/instances` | output directory |
+
+The committed `toy.json` and `hard.json` are the **shared instances** for the
+whole class: the default `--seed 0` reproduces them exactly. If you want extra
+instances for experiments, write them elsewhere (`--out-dir /tmp/wflo_extra
+--seed 42`) so you keep the shared files untouched and comparable.
 
 ### 6.2 Inspect a random layout (simulator demo)
 

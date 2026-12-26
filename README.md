@@ -88,12 +88,7 @@ cd MetaLab-Suite
 # 2. create the environment (one venv for the whole suite)
 uv sync
 
-# 3. generate the default instances
-uv run python -m wind_farm_layout_optimization.given.generate_instances_wflo --name all
-uv run python -m dynamic_drone_routing.given.generate_instances_ddrp --name all
-uv run python -m multimodal_continuous_optimization.given.generate_instances_mmco --name all
-
-# 4. open a GUI (from the repository root)
+# 3. open a GUI (from the repository root)
 uv run streamlit run wind_farm_layout_optimization/given/app_wflo.py
 uv run streamlit run dynamic_drone_routing/given/app_ddrp.py
 uv run streamlit run multimodal_continuous_optimization/given/app_mmco.py
@@ -101,6 +96,32 @@ uv run streamlit run multimodal_continuous_optimization/given/app_mmco.py
 
 Streamlit prints a local URL (default <http://localhost:8501>); open it in your
 browser.
+
+### Shared instances
+
+Every problem ships its **shared benchmark instances** committed in the
+repository (`instances/toy.json` and `instances/hard.json`), all generated with
+the generators' fixed default **`--seed 0`** and NumPy's deterministic
+`default_rng(0)`. Every student therefore starts from the exact same data.
+
+The generators are deterministic: running them again with the default seed
+recreates the committed files byte-for-byte (a test enforces this). To
+reproduce them explicitly or create extra experimental instances:
+
+```bash
+# recreate the shared instances (identical to the committed ones)
+uv run python -m wind_farm_layout_optimization.given.generate_instances_wflo --name all
+uv run python -m dynamic_drone_routing.given.generate_instances_ddrp --name all
+uv run python -m multimodal_continuous_optimization.given.generate_instances_mmco --name all
+
+# extra experimental instances, without overwriting the shared ones
+uv run python -m wind_farm_layout_optimization.given.generate_instances_wflo \
+    --name all --seed 42 --out-dir /tmp/wflo_extra
+```
+
+> Prefer developing and comparing algorithms on the shared `toy` and `hard`
+> instances; keep the same solver seed too (`Seed` in the sidebar / `--seed` on
+> the CLI) when comparing two methods.
 
 Add `--group dev` to be explicit about the development tools (pytest, ruff,
 ipykernel) — they are part of the `dev` dependency group and are installed by a
@@ -282,7 +303,8 @@ MetaLab Suite/
 ├── wind_farm_layout_optimization/ # Problem #1 — student assignment
 │   ├── student_wflo.py            # YOUR FILE: OOP skeleton (BaseWFLOSolver + MySolver)
 │   ├── random_search_wflo.py      # the ONLY algorithm given (random search)
-│   ├── instances/  solutions/     # data / your outputs (git-ignored)
+│   ├── instances/                 # shared seed-0 toy.json, hard.json (committed)
+│   ├── solutions/                 # your outputs (git-ignored)
 │   ├── given/                     # provided — read, do not edit
 │   │   ├── simulator_wflo.py      #   WindFarmEnvironment (Jensen wakes)
 │   │   ├── generate_instances_wflo.py
@@ -291,7 +313,8 @@ MetaLab Suite/
 ├── dynamic_drone_routing/         # Problem #2 — SimPy simulation assignment
 │   ├── student_ddrp.py            # YOUR FILE: OOP skeleton (BaseSolver + MySolver)
 │   ├── random_search_ddrp.py      # the ONLY algorithm given (random search)
-│   ├── instances/  solutions/     # data / your outputs (git-ignored)
+│   ├── instances/                 # shared seed-0 toy.json, hard.json (committed)
+│   ├── solutions/                 # your outputs (git-ignored)
 │   ├── given/                     # provided — read, do not edit
 │   │   ├── simulator_ddrp.py      #   SimPy engine
 │   │   ├── generate_instances_ddrp.py
@@ -303,7 +326,8 @@ MetaLab Suite/
     ├── random_search_mmco.py      # the ONLY algorithm given (random search)
     ├── run_local.py               # terminal test harness
     ├── README.md                  # technical guide
-    ├── instances/  solutions/     # data / your outputs (git-ignored)
+    ├── instances/                 # shared seed-0 toy.json, hard.json (committed)
+    ├── solutions/                 # your outputs (git-ignored)
     ├── given/                     # provided — read, do not edit
     │   ├── simulator_mmco.py      #   environment engine (evaluation budget)
     │   ├── generate_instances_mmco.py
@@ -321,7 +345,8 @@ the provided tools and the autograder are tucked into subfolders.
 | --- | --- |
 | `student_<problem>.py` | **Your file**: OOP skeleton (abstract base + `MySolver`) and a `figures(data)` template |
 | `random_search_<problem>.py` | The **only** algorithm given (random search, OOP); also shows `self.trace(...)` |
-| `instances/`, `solutions/` | Data and your outputs (run JSON + `figures/*.png`) |
+| `instances/` | Shared benchmark JSONs (`toy`, `hard`; seed 0, committed) |
+| `solutions/` | Your outputs: run JSON + `figures/*.png` (git-ignored) |
 | `given/simulator_<problem>.py` | Provided: the objective / simulation (the "ground truth") |
 | `given/generate_instances_<problem>.py` | Provided: builds the `toy` and `hard` instances |
 | `given/app_<problem>.py` | Provided: Streamlit GUI (a thin plotting layer over `metalab.gui`) |

@@ -45,8 +45,10 @@ uv run streamlit run given/app_ddrp.py
 ```
 
 Streamlit prints a local URL (default <http://localhost:8501>); open it in your
-browser. If the `instances/` folder is empty, the GUI generates the default
-workdays automatically.
+browser. The shared benchmark workdays (`instances/toy.json`, `instances/hard.json`,
+generated with the fixed default seed 0) are committed in the repository, so
+every student works on the same data. If the folder is ever empty, the GUI
+regenerates them with seed 0 automatically.
 
 ### 2.1 The sidebar — what to run
 
@@ -115,7 +117,7 @@ dynamic_drone_routing/
 ├── README.md                     # this guide
 ├── student_ddrp.py               # YOUR skeleton (BaseSolver + MySolver + figures template)
 ├── random_search_ddrp.py         # the ONLY algorithm given (random search, uses self.trace)
-├── instances/                    # toy.json, hard.json (git-ignored)
+├── instances/                    # shared toy.json, hard.json (seed 0, committed)
 ├── solutions/                    # your run JSON + figures/ (git-ignored)
 ├── given/                        # provided tools — read, do not edit
 │   ├── simulator_ddrp.py         #   SimPy engine
@@ -373,6 +375,12 @@ uv run python -m dynamic_drone_routing.given.generate_instances_ddrp --name hard
 | `--name` | `all` | `toy`, `hard` or `all` |
 | `--seed` | `0` | seed stored in the instance |
 | `--out-dir` | `dynamic_drone_routing/instances` | output directory |
+
+The committed `toy.json` and `hard.json` are the **shared workdays** for the
+whole class: the default `--seed 0` reproduces them byte-for-byte (NumPy
+`default_rng(0)` is deterministic). If you want extra workdays for experiments,
+write them elsewhere (`--out-dir /tmp/ddrp_extra --seed 42`) so you keep the
+shared files untouched and comparable.
 
 * **toy** — 3 drones, Q = 3 kg, range = 40, 8 static + 6 dynamic orders.
 * **hard** — 6 drones, Q = 2.5 kg, range = 34, clustered demand: 20 static + 25

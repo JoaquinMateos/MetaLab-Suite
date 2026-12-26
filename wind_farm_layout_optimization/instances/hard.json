@@ -1,0 +1,348 @@
+{
+  "name": "hard",
+  "terrain": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      3000.0,
+      0.0
+    ],
+    [
+      3200.0,
+      900.0
+    ],
+    [
+      2600.0,
+      1700.0
+    ],
+    [
+      1900.0,
+      2400.0
+    ],
+    [
+      900.0,
+      2300.0
+    ],
+    [
+      300.0,
+      1600.0
+    ],
+    [
+      0.0,
+      800.0
+    ]
+  ],
+  "n_turbines": 24,
+  "exclusion_zones": [
+    [
+      [
+        1200.0,
+        600.0
+      ],
+      [
+        1600.0,
+        600.0
+      ],
+      [
+        1600.0,
+        1000.0
+      ],
+      [
+        1200.0,
+        1000.0
+      ]
+    ],
+    [
+      [
+        2200.0,
+        1500.0
+      ],
+      [
+        2600.0,
+        1500.0
+      ],
+      [
+        2600.0,
+        1900.0
+      ],
+      [
+        2200.0,
+        1900.0
+      ]
+    ],
+    [
+      [
+        500.0,
+        1400.0
+      ],
+      [
+        900.0,
+        1400.0
+      ],
+      [
+        900.0,
+        1800.0
+      ],
+      [
+        500.0,
+        1800.0
+      ]
+    ]
+  ],
+  "min_spacing_rotors": 3.0,
+  "turbine": {
+    "rotor_diameter": 120.0,
+    "hub_height": 90.0,
+    "cut_in_speed": 3.0,
+    "rated_speed": 12.0,
+    "cut_out_speed": 25.0,
+    "rated_power": 3.6,
+    "thrust_coefficient": 0.8,
+    "wake_decay": 0.075
+  },
+  "wind_rose": [
+    {
+      "direction_deg": 0.0,
+      "speed": 5.0,
+      "probability": 0.03261734384591766
+    },
+    {
+      "direction_deg": 0.0,
+      "speed": 8.0,
+      "probability": 0.03387627212399226
+    },
+    {
+      "direction_deg": 0.0,
+      "speed": 11.0,
+      "probability": 0.02476891936344717
+    },
+    {
+      "direction_deg": 0.0,
+      "speed": 14.0,
+      "probability": 0.01373197069860962
+    },
+    {
+      "direction_deg": 30.0,
+      "speed": 5.0,
+      "probability": 0.042142719844952936
+    },
+    {
+      "direction_deg": 30.0,
+      "speed": 8.0,
+      "probability": 0.04376929808438328
+    },
+    {
+      "direction_deg": 30.0,
+      "speed": 11.0,
+      "probability": 0.03200228794002882
+    },
+    {
+      "direction_deg": 30.0,
+      "speed": 14.0,
+      "probability": 0.017742174126880582
+    },
+    {
+      "direction_deg": 60.0,
+      "speed": 5.0,
+      "probability": 0.04628621417304974
+    },
+    {
+      "direction_deg": 60.0,
+      "speed": 8.0,
+      "probability": 0.048072718438471794
+    },
+    {
+      "direction_deg": 60.0,
+      "speed": 11.0,
+      "probability": 0.035148769682391036
+    },
+    {
+      "direction_deg": 60.0,
+      "speed": 14.0,
+      "probability": 0.019486593996630393
+    },
+    {
+      "direction_deg": 90.0,
+      "speed": 5.0,
+      "probability": 0.042142719844952936
+    },
+    {
+      "direction_deg": 90.0,
+      "speed": 8.0,
+      "probability": 0.04376929808438328
+    },
+    {
+      "direction_deg": 90.0,
+      "speed": 11.0,
+      "probability": 0.03200228794002882
+    },
+    {
+      "direction_deg": 90.0,
+      "speed": 14.0,
+      "probability": 0.017742174126880582
+    },
+    {
+      "direction_deg": 120.0,
+      "speed": 5.0,
+      "probability": 0.03261734384591766
+    },
+    {
+      "direction_deg": 120.0,
+      "speed": 8.0,
+      "probability": 0.03387627212399226
+    },
+    {
+      "direction_deg": 120.0,
+      "speed": 11.0,
+      "probability": 0.02476891936344717
+    },
+    {
+      "direction_deg": 120.0,
+      "speed": 14.0,
+      "probability": 0.01373197069860962
+    },
+    {
+      "direction_deg": 150.0,
+      "speed": 5.0,
+      "probability": 0.022985053726478147
+    },
+    {
+      "direction_deg": 150.0,
+      "speed": 8.0,
+      "probability": 0.023872205489847406
+    },
+    {
+      "direction_deg": 150.0,
+      "speed": 11.0,
+      "probability": 0.017454362470624436
+    },
+    {
+      "direction_deg": 150.0,
+      "speed": 14.0,
+      "probability": 0.00967675619967656
+    },
+    {
+      "direction_deg": 180.0,
+      "speed": 5.0,
+      "probability": 0.016197293602593886
+    },
+    {
+      "direction_deg": 180.0,
+      "speed": 8.0,
+      "probability": 0.016822458884013156
+    },
+    {
+      "direction_deg": 180.0,
+      "speed": 11.0,
+      "probability": 0.012299881346682341
+    },
+    {
+      "direction_deg": 180.0,
+      "speed": 14.0,
+      "probability": 0.0068190948410237935
+    },
+    {
+      "direction_deg": 210.0,
+      "speed": 5.0,
+      "probability": 0.012536274278281032
+    },
+    {
+      "direction_deg": 210.0,
+      "speed": 8.0,
+      "probability": 0.013020135571989734
+    },
+    {
+      "direction_deg": 210.0,
+      "speed": 11.0,
+      "probability": 0.009519780892755396
+    },
+    {
+      "direction_deg": 210.0,
+      "speed": 14.0,
+      "probability": 0.005277797967618211
+    },
+    {
+      "direction_deg": 240.0,
+      "speed": 5.0,
+      "probability": 0.011414039887425021
+    },
+    {
+      "direction_deg": 240.0,
+      "speed": 8.0,
+      "probability": 0.01185458641534683
+    },
+    {
+      "direction_deg": 240.0,
+      "speed": 11.0,
+      "probability": 0.008667579889960413
+    },
+    {
+      "direction_deg": 240.0,
+      "speed": 14.0,
+      "probability": 0.00480533491713179
+    },
+    {
+      "direction_deg": 270.0,
+      "speed": 5.0,
+      "probability": 0.012536274278281032
+    },
+    {
+      "direction_deg": 270.0,
+      "speed": 8.0,
+      "probability": 0.013020135571989734
+    },
+    {
+      "direction_deg": 270.0,
+      "speed": 11.0,
+      "probability": 0.009519780892755396
+    },
+    {
+      "direction_deg": 270.0,
+      "speed": 14.0,
+      "probability": 0.005277797967618211
+    },
+    {
+      "direction_deg": 300.0,
+      "speed": 5.0,
+      "probability": 0.01619729360259388
+    },
+    {
+      "direction_deg": 300.0,
+      "speed": 8.0,
+      "probability": 0.01682245888401315
+    },
+    {
+      "direction_deg": 300.0,
+      "speed": 11.0,
+      "probability": 0.012299881346682334
+    },
+    {
+      "direction_deg": 300.0,
+      "speed": 14.0,
+      "probability": 0.00681909484102379
+    },
+    {
+      "direction_deg": 330.0,
+      "speed": 5.0,
+      "probability": 0.022985053726478147
+    },
+    {
+      "direction_deg": 330.0,
+      "speed": 8.0,
+      "probability": 0.023872205489847406
+    },
+    {
+      "direction_deg": 330.0,
+      "speed": 11.0,
+      "probability": 0.017454362470624436
+    },
+    {
+      "direction_deg": 330.0,
+      "speed": 14.0,
+      "probability": 0.00967675619967656
+    }
+  ],
+  "seed": 0
+}

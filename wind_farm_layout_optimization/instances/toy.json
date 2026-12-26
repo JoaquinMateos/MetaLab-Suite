@@ -1,0 +1,116 @@
+{
+  "name": "toy",
+  "terrain": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      2400.0,
+      0.0
+    ],
+    [
+      2400.0,
+      2400.0
+    ],
+    [
+      0.0,
+      2400.0
+    ]
+  ],
+  "n_turbines": 10,
+  "exclusion_zones": [
+    [
+      [
+        1000.0,
+        1000.0
+      ],
+      [
+        1400.0,
+        1000.0
+      ],
+      [
+        1400.0,
+        1400.0
+      ],
+      [
+        1000.0,
+        1400.0
+      ]
+    ]
+  ],
+  "min_spacing_rotors": 4.0,
+  "turbine": {
+    "rotor_diameter": 120.0,
+    "hub_height": 90.0,
+    "cut_in_speed": 3.0,
+    "rated_speed": 12.0,
+    "cut_out_speed": 25.0,
+    "rated_power": 3.6,
+    "thrust_coefficient": 0.8,
+    "wake_decay": 0.075
+  },
+  "wind_rose": [
+    {
+      "direction_deg": 0.0,
+      "speed": 6.0,
+      "probability": 0.10322231855159153
+    },
+    {
+      "direction_deg": 0.0,
+      "speed": 10.0,
+      "probability": 0.08465375309588281
+    },
+    {
+      "direction_deg": 0.0,
+      "speed": 14.0,
+      "probability": 0.04090816880918297
+    },
+    {
+      "direction_deg": 90.0,
+      "speed": 6.0,
+      "probability": 0.18808332725275292
+    },
+    {
+      "direction_deg": 90.0,
+      "speed": 10.0,
+      "probability": 0.1542491950396243
+    },
+    {
+      "direction_deg": 90.0,
+      "speed": 14.0,
+      "probability": 0.07453954347676091
+    },
+    {
+      "direction_deg": 180.0,
+      "speed": 6.0,
+      "probability": 0.10322231855159153
+    },
+    {
+      "direction_deg": 180.0,
+      "speed": 10.0,
+      "probability": 0.08465375309588281
+    },
+    {
+      "direction_deg": 180.0,
+      "speed": 14.0,
+      "probability": 0.04090816880918297
+    },
+    {
+      "direction_deg": 270.0,
+      "speed": 6.0,
+      "probability": 0.05664960952571772
+    },
+    {
+      "direction_deg": 270.0,
+      "speed": 10.0,
+      "probability": 0.0464589647380512
+    },
+    {
+      "direction_deg": 270.0,
+      "speed": 14.0,
+      "probability": 0.02245087905377833
+    }
+  ],
+  "seed": 0
+}
