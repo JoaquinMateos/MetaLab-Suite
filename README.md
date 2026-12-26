@@ -39,24 +39,15 @@ one lockfile, one virtual environment, many problems.
 Each problem README is the place to start: it walks through the GUI, how to
 change the solver, and how to record data and plot your own graphics.
 
-### Documentation
+### Theory handouts
 
-Each problem has its own standalone PDF in [`docs/`](docs/):
+Each problem has a standalone PDF handout in [`docs/`](docs/):
 
 | PDF | Level | Contents |
 | --- | --- | --- |
 | [`wind_farm_layout_optimization.pdf`](docs/wind_farm_layout_optimization.pdf) | assignment | WFLO theory: terrain & exclusions, simplified Jensen wake model, objective (no worked algorithm) |
 | [`dynamic_drone_routing.pdf`](docs/dynamic_drone_routing.pdf) | advanced | the Dynamic Drone Routing Problem (Dorling et al., 2016): objective, capacity/battery constraints, rolling-horizon and tabu search |
 | [`multimodal_continuous_optimization.pdf`](docs/multimodal_continuous_optimization.pdf) | assignment | the multimodal-terrain family, the hidden signal, the distance objective and the evaluation budget |
-
-To rebuild the PDFs (needs a LaTeX distribution):
-
-```bash
-cd docs
-pdflatex wind_farm_layout_optimization.tex   && pdflatex wind_farm_layout_optimization.tex
-pdflatex dynamic_drone_routing.tex           && pdflatex dynamic_drone_routing.tex
-pdflatex multimodal_continuous_optimization.tex && pdflatex multimodal_continuous_optimization.tex
-```
 
 ---
 
@@ -287,10 +278,10 @@ MetaLab Suite/
 ├── .python-version                # interpreter pin (3.12)
 ├── README.md                      # you are here
 ├── LICENSE                        # MIT
-├── docs/                          # one LaTeX source + PDF per problem
-│   ├── wind_farm_layout_optimization.tex/.pdf   # assignment (theory)
-│   ├── dynamic_drone_routing.tex/.pdf           # advanced
-│   └── multimodal_continuous_optimization.tex/.pdf
+├── docs/                          # theory handouts (PDF) per problem
+│   ├── wind_farm_layout_optimization.pdf   # assignment (theory)
+│   ├── dynamic_drone_routing.pdf           # advanced
+│   └── multimodal_continuous_optimization.pdf
 ├── src/
 │   └── metalab/                   # shared layer used by every problem
 │       ├── __init__.py

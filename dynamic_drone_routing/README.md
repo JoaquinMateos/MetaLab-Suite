@@ -3,8 +3,8 @@
 > **MetaLab Suite · Problem #2 · SimPy simulation assignment**
 > Dispatch a drone fleet against orders that arrive during the day.
 
-This folder is the **DDRP assignment**. The **theory** (objective, capacity and
-battery constraints, the rolling-horizon idea) is in the companion document
+This folder is the **DDRP assignment**. Background theory (objective, capacity
+and battery constraints, the rolling-horizon idea) is in
 [`../docs/dynamic_drone_routing.pdf`](../docs/dynamic_drone_routing.pdf);
 **this README is the hands-on guide** to the GUI, your policy, your own
 graphics, the simulator and the autograder.

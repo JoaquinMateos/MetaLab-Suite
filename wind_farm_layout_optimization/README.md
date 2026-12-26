@@ -3,8 +3,8 @@
 > **MetaLab Suite · Problem #1 · student assignment**
 > Place turbines to maximise expected power while mitigating the wake effect.
 
-This folder is a **self-contained assignment**. The **theory** (model, wake
-physics, objective and constraints) is in the companion document
+This folder is a **self-contained assignment**. Background theory (model, wake
+physics, objective and constraints) is in
 [`../docs/wind_farm_layout_optimization.pdf`](../docs/wind_farm_layout_optimization.pdf);
 **this README is the hands-on guide** to the GUI, your solver, your own graphics
 and the autograder.

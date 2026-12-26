@@ -4,9 +4,9 @@
 > A sensor swarm must triangulate the strongest rescue signal in a continuous,
 > multimodal terrain full of false positives.
 
-This folder is a **self-contained assignment**. The **theory** (the
+This folder is a **self-contained assignment**. Background theory (the
 multimodal-terrain family, the hidden signal, the distance objective and the
-evaluation budget) is in the companion document
+evaluation budget) is in
 [`../docs/multimodal_continuous_optimization.pdf`](../docs/multimodal_continuous_optimization.pdf);
 **this README is the hands-on guide** to the GUI, your solver, your own
 graphics, the environment and the autograder.
