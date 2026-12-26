@@ -21,6 +21,7 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -149,9 +150,17 @@ class ProblemWorkspace:
     non_solver_files: frozenset[str] = frozenset({"__init__.py", "run_local.py"})
 
     @classmethod
-    def from_app(cls, app_file: str | Path) -> ProblemWorkspace:
+    def from_app(
+        cls,
+        app_file: str | Path,
+        extra_non_solver_files: Iterable[str] = (),
+    ) -> ProblemWorkspace:
         """Build the workspace from a GUI file located in ``<problem>/given/``."""
-        return cls(folder=Path(app_file).resolve().parents[1])
+        return cls(
+            folder=Path(app_file).resolve().parents[1],
+            non_solver_files=frozenset({"__init__.py", "run_local.py"})
+            | frozenset(extra_non_solver_files),
+        )
 
     # -- directories --------------------------------------------------------
     @property

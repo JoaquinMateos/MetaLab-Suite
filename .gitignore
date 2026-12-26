@@ -54,6 +54,7 @@ Thumbs.db
 wind_farm_layout_optimization/solutions/**
 dynamic_drone_routing/solutions/**
 multimodal_continuous_optimization/solutions/**
+bitnet_local_optimization/solutions/**
 !**/.gitkeep
 
 # --- Autograder / Codabench outputs --------------------------------------

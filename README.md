@@ -35,13 +35,15 @@ one lockfile, one virtual environment, many problems.
 | [`wind_farm_layout_optimization/`](wind_farm_layout_optimization/README.md) | Wind Farm Layout Optimization (WFLO) — **assignment** | maximise expected power | random search (example only) |
 | [`dynamic_drone_routing/`](dynamic_drone_routing/README.md) | Dynamic Drone Routing Problem (DDRP) — **assignment** | minimise distance + unserved penalty | random search (example only) |
 | [`multimodal_continuous_optimization/`](multimodal_continuous_optimization/README.md) | Multimodal Continuous Optimization (MMCO) — **assignment** | find the global optimum within an evaluation budget | random sampling (example only) |
+| [`bitnet_local_optimization/`](bitnet_local_optimization/README.md) | Discrete Ternary Neural Network (BitNet) Optimization — **assignment** | minimise classification cost with ternary weights `{-1, 0, 1}` | random sampling (example only) |
 
 Each problem README is the place to start: it walks through the GUI, how to
 change the solver, and how to record data and plot your own graphics.
 
 ### Theory handouts
 
-Each problem has a standalone PDF handout in [`docs/`](docs/):
+The first three problems have standalone PDF handouts in [`docs/`](docs/)
+(BitNet's guide is its README):
 
 | PDF | Level | Contents |
 | --- | --- | --- |
@@ -83,6 +85,7 @@ uv sync
 uv run streamlit run wind_farm_layout_optimization/given/app_wflo.py
 uv run streamlit run dynamic_drone_routing/given/app_ddrp.py
 uv run streamlit run multimodal_continuous_optimization/given/app_mmco.py
+uv run streamlit run bitnet_local_optimization/given/app_bitnet.py
 ```
 
 Streamlit prints a local URL (default <http://localhost:8501>); open it in your
@@ -104,6 +107,7 @@ reproduce them explicitly or create extra experimental instances:
 uv run python -m wind_farm_layout_optimization.given.generate_instances_wflo --name all
 uv run python -m dynamic_drone_routing.given.generate_instances_ddrp --name all
 uv run python -m multimodal_continuous_optimization.given.generate_instances_mmco --name all
+uv run python -m bitnet_local_optimization.given.generate_instances_bitnet --name all
 
 # extra experimental instances, without overwriting the shared ones
 uv run python -m wind_farm_layout_optimization.given.generate_instances_wflo \
@@ -122,7 +126,7 @@ plain `uv sync` as well.
 
 ## Using the GUIs
 
-All three GUIs share the same layout, built on `metalab.gui`.
+All four GUIs share the same layout, built on `metalab.gui`.
 
 ### Sidebar — choose what to run
 
@@ -195,7 +199,7 @@ uv run python -m <problem>.<solver_file> \
 
 ## How to record data and draw your own graphics
 
-This is a three-step workflow that works identically in all three problems.
+This is a three-step workflow that works identically in all four problems.
 
 ### 1. Record whatever you need, step by step
 
@@ -312,17 +316,30 @@ MetaLab Suite/
 │   │   ├── assets/                #   optional PNG icons (drone/depot/package)
 │   │   └── app_ddrp.py            #   Streamlit visualiser
 │   └── autograder/                # Codabench ingestion.py + score.py
-└── multimodal_continuous_optimization/   # Problem #3 — budget-constrained optimization
-    ├── student_mmco.py            # YOUR FILE: BaseSolver (black box) + MySolver
-    ├── random_search_mmco.py      # the ONLY algorithm given (random search)
+├── multimodal_continuous_optimization/   # Problem #3 — budget-constrained optimization
+│   ├── student_mmco.py            # YOUR FILE: BaseSolver (black box) + MySolver
+│   ├── random_search_mmco.py      # the ONLY algorithm given (random search)
+│   ├── run_local.py               # terminal test harness
+│   ├── README.md                  # technical guide
+│   ├── instances/                 # shared seed-0 toy.json, hard.json (committed)
+│   ├── solutions/                 # your outputs (git-ignored)
+│   ├── given/                     # provided — read, do not edit
+│   │   ├── simulator_mmco.py      #   environment engine (evaluation budget)
+│   │   ├── generate_instances_mmco.py
+│   │   └── app_mmco.py            #   Streamlit visualiser
+│   └── autograder/                # Codabench ingestion.py + score.py
+└── bitnet_local_optimization/     # Problem #4 — local search on ternary networks
+    ├── student_bitnet.py          # YOUR FILE: BaseSolver (black box) + MySolver
+    ├── random_search_bitnet.py    # the ONLY algorithm given (random search)
+    ├── visualize_bitnet.py        # decision boundary, network graph, convergence
     ├── run_local.py               # terminal test harness
     ├── README.md                  # technical guide
     ├── instances/                 # shared seed-0 toy.json, hard.json (committed)
     ├── solutions/                 # your outputs (git-ignored)
     ├── given/                     # provided — read, do not edit
-    │   ├── simulator_mmco.py      #   environment engine (evaluation budget)
-    │   ├── generate_instances_mmco.py
-    │   └── app_mmco.py            #   Streamlit visualiser
+    │   ├── simulator_bitnet.py    #   ternary network environment + budget
+    │   ├── generate_instances_bitnet.py
+    │   └── app_bitnet.py          #   Streamlit GUI
     └── autograder/                # Codabench ingestion.py + score.py
 ```
 
@@ -346,7 +363,7 @@ the provided tools and the autograder are tucked into subfolders.
 
 ### Shared layer (`src/metalab/`)
 
-The three GUIs do **not** duplicate their scaffolding:
+The four GUIs do **not** duplicate their scaffolding:
 
 * `metalab.trace` — `Tracer` mixin: `self.trace(name=value)` records per-step
   series into the run JSON.

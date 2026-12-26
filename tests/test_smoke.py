@@ -11,6 +11,56 @@ import json
 from pathlib import Path
 
 import wind_farm_layout_optimization
+from bitnet_local_optimization import run_local as bitnet_run_local
+from bitnet_local_optimization.autograder import ingestion as bitnet_ingestion
+from bitnet_local_optimization.autograder.ingestion import run_solver as run_bitnet_solver
+from bitnet_local_optimization.autograder.score import (
+    SEVERE_PENALTY as BITNET_PENALTY,
+)
+from bitnet_local_optimization.autograder.score import (
+    compute_scores as compute_bitnet_scores,
+)
+from bitnet_local_optimization.given.generate_instances_bitnet import (
+    build as build_bitnet,
+)
+from bitnet_local_optimization.given.generate_instances_bitnet import (
+    validate as validate_bitnet,
+)
+from bitnet_local_optimization.given.simulator_bitnet import (
+    BitNetEnvironment,
+    InvalidWeightVector,
+    forward_logits,
+    neuron_indices,
+    pack_weights,
+    parameter_layout,
+    score_weights,
+    unpack_weights,
+)
+from bitnet_local_optimization.given.simulator_bitnet import (
+    EvaluationBudgetExceeded as BitNetBudgetExceeded,
+)
+from bitnet_local_optimization.given.simulator_bitnet import (
+    Instance as BitNetInstance,
+)
+from bitnet_local_optimization.given.simulator_bitnet import (
+    n_params as bitnet_n_params,
+)
+from bitnet_local_optimization.random_search_bitnet import (
+    RandomSearchSolver as BitNetRandomSearchSolver,
+)
+from bitnet_local_optimization.student_bitnet import (
+    BaseSolver as BitNetBaseSolver,
+)
+from bitnet_local_optimization.student_bitnet import (
+    BudgetExhausted as BitNetBudgetExhausted,
+)
+from bitnet_local_optimization.student_bitnet import (
+    MySolver as BitNetMySolver,
+)
+from bitnet_local_optimization.visualize_bitnet import (
+    extract_weights,
+    save_visualizations,
+)
 from dynamic_drone_routing import student_ddrp
 from dynamic_drone_routing.autograder.ingestion import (
     EventTimeout,
@@ -405,6 +455,278 @@ def test_mmco_shifted_functions_are_well_posed() -> None:
 
 
 # ===========================================================================
+# BitNet local-search assignment
+# ===========================================================================
+def test_bitnet_instances_generate_and_are_well_posed() -> None:
+    expected = {
+        "toy": ((2, 4, 1), 17, 2000, "xor"),
+        "hard": ((2, 6, 4, 1), 51, 15000, "two_moons"),
+    }
+    for name, (arch, n_params, budget, dataset) in expected.items():
+        instance = build_bitnet(name, seed=0)
+        validate_bitnet(instance)
+        assert instance.arch == arch
+        assert instance.n_params == n_params
+        assert bitnet_n_params(arch) == n_params
+        assert instance.max_evaluations == budget
+        assert instance.dataset == dataset
+        assert len(instance.points) == len(instance.labels)
+        assert 120 <= len(instance.points) <= 300
+        assert set(instance.labels) == {0, 1}
+        assert instance.activation in ("tanh", "relu", "sign", "step")
+        assert instance.loss in ("bce", "mse", "zero_one")
+
+
+def test_bitnet_layout_helpers_roundtrip() -> None:
+    import numpy as np
+
+    arch = (2, 4, 1)
+    assert bitnet_n_params(arch) == 17
+    layout = parameter_layout(arch)
+    assert len(layout) == 2
+    assert layout[0]["weight_slice"] == slice(0, 8)
+    assert layout[0]["bias_slice"] == slice(8, 12)
+    assert layout[1]["weight_slice"] == slice(12, 16)
+    assert layout[1]["bias_slice"] == slice(16, 17)
+    assert layout[0]["neurons"][0] == (0, 4, 8)  # incoming weights + bias
+
+    neurons = neuron_indices(arch)
+    assert neurons[0][0] == [0, 4, 8]
+    flat = [index for layer in neurons for neuron in layer for index in neuron]
+    assert sorted(flat) == list(range(17))
+
+    rng = np.random.default_rng(0)
+    vector = rng.integers(-1, 2, size=17)
+    layers = unpack_weights(vector, arch)
+    assert layers[0][0].shape == (2, 4)
+    assert layers[0][1].shape == (4,)
+    assert layers[1][0].shape == (4, 1)
+    assert layers[1][1].shape == (1,)
+    assert np.array_equal(pack_weights(layers, arch), vector)
+
+    try:
+        unpack_weights([0] * 16, arch)
+    except InvalidWeightVector:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("wrong-length weight vectors must be rejected")
+    try:
+        pack_weights([(np.zeros((2, 4)), np.zeros(4))], arch)
+    except ValueError:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("pack_weights must reject a missing layer")
+
+
+def test_bitnet_forward_metrics_and_regularization() -> None:
+    import numpy as np
+
+    instance = build_bitnet("toy", seed=0)
+    zeros = np.zeros(instance.n_params, dtype=int)
+    logits = forward_logits(zeros, instance.arch, instance.points, instance.activation)
+    assert logits.shape == (len(instance.points),)
+    metrics = score_weights(zeros, instance)
+    assert {"loss", "cost", "accuracy", "sparsity"} <= set(metrics)
+    assert metrics["sparsity"] == 1.0
+    assert metrics["cost"] == metrics["loss"]
+
+    ones = np.ones(instance.n_params, dtype=int)
+    regularized = build_bitnet("toy", seed=0, lambda_sparse=0.1)
+    base = score_weights(ones, instance)
+    reg = score_weights(ones, regularized)
+    assert abs(reg["cost"] - (base["loss"] + 0.1)) < 1e-12
+
+    zero_one = build_bitnet("toy", seed=0, loss="zero_one")
+    m = score_weights(ones, zero_one)
+    assert abs(m["loss"] - (1.0 - m["accuracy"])) < 1e-12
+
+
+def test_bitnet_environment_budget_and_invalid_vectors() -> None:
+    import numpy as np
+
+    instance = build_bitnet("toy", seed=0)
+    env = BitNetEnvironment(instance)
+    rng = np.random.default_rng(0)
+    for _ in range(instance.max_evaluations):
+        env.evaluate(env.random_solution(rng))
+    assert env.remaining == 0
+    try:
+        env.evaluate(env.random_solution(rng))
+    except BitNetBudgetExceeded:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("strict mode should raise past the budget")
+    report = env.report()
+    assert report["budget_exceeded"] and not report["valid"]
+    assert report["over_budget_calls"] == 1
+
+    env2 = BitNetEnvironment(instance)
+    bad = [0] * instance.n_params
+    bad[0] = 2
+    try:
+        env2.evaluate(bad)
+    except InvalidWeightVector:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("non-ternary vectors must raise in strict mode")
+    report2 = env2.report()
+    assert env2.evaluations == 1 and env2.invalid_calls == 1 and not report2["valid"]
+
+    env3 = BitNetEnvironment(instance, strict_budget=False, penalty=123.0)
+    assert env3.evaluate(bad) == 123.0
+    assert not env3.report()["valid"]
+
+    env4 = BitNetEnvironment(instance)
+    for _ in range(50):
+        env4.evaluate(env4.random_solution(rng))
+    costs = [point[1] for point in env4.trace]
+    assert costs == sorted(costs, reverse=True)
+    assert all(len(point) == 3 for point in env4.trace)
+
+
+def test_bitnet_random_search_skeleton_and_query_guard() -> None:
+    instance = build_bitnet("toy", seed=0)
+    env = BitNetEnvironment(instance)
+    solver = BitNetRandomSearchSolver(
+        evaluate=env.evaluate,
+        n_params=instance.n_params,
+        arch=instance.arch,
+        budget=instance.max_evaluations,
+        seed=0,
+    )
+    best = solver.solve()
+    assert solver.queries == instance.max_evaluations
+    assert best is not None and len(best) == instance.n_params
+    assert set(int(v) for v in best) <= {-1, 0, 1}
+    assert len(solver.traces["best"]) >= 1
+
+    env_s = BitNetEnvironment(instance)
+    try:
+        BitNetMySolver(
+            evaluate=env_s.evaluate,
+            n_params=instance.n_params,
+            arch=instance.arch,
+            budget=instance.max_evaluations,
+            seed=0,
+        ).solve()
+    except NotImplementedError:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("the BitNet skeleton should raise NotImplementedError")
+
+    env_q = BitNetEnvironment(instance)
+    small = BitNetRandomSearchSolver(
+        evaluate=env_q.evaluate,
+        n_params=instance.n_params,
+        arch=instance.arch,
+        budget=2,
+        seed=0,
+    )
+    small.query(small.propose())
+    small.query(small.propose())
+    try:
+        small.query(small.propose())
+    except BitNetBudgetExhausted:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("query past the budget should raise BudgetExhausted")
+
+
+def test_bitnet_run_local_and_visualizations(tmp_path: Path) -> None:
+    instance_path = tmp_path / "toy.json"
+    build_bitnet("toy", seed=0).save(instance_path)
+    out = tmp_path / "run.json"
+    report = bitnet_run_local.main([
+        "--instance", str(instance_path), "--solver", "random_search",
+        "--seed", "0", "--out", str(out),
+    ])
+    assert report["evaluations"] == report["budget"]
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["solver"] == "random_search"
+    assert data["report"]["best_weights"] == extract_weights(data)
+    assert data["traces"]
+
+    instance = BitNetInstance.load(instance_path)
+    paths = save_visualizations(instance, data, tmp_path / "figures")
+    assert len(paths) == 3
+    for path in paths:
+        assert path.exists()
+        assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_bitnet_ingestion_checks_validity_budget_and_determinism(tmp_path: Path) -> None:
+    instance = build_bitnet("toy", seed=0)
+    record = run_bitnet_solver(
+        instance, BitNetRandomSearchSolver, wall_limit=30, cpu_limit=30, seed=0
+    )
+    assert record["valid"]
+    assert record["evaluations"] == instance.max_evaluations
+    assert len(record["best_weights"]) == instance.n_params
+    assert set(record["best_weights"]) <= {-1, 0, 1}
+
+    class Breaker(BitNetBaseSolver):
+        name = "breaker"
+
+        def solve(self):
+            while True:
+                self.evaluate(self.propose())
+
+    broken = run_bitnet_solver(instance, Breaker, wall_limit=30, cpu_limit=30, seed=0)
+    assert not broken["valid"] and broken["budget_exceeded"]
+    assert "budget" in broken["reason"]
+
+    class BadVector(BitNetBaseSolver):
+        name = "bad_vector"
+
+        def solve(self):
+            self.evaluate([2] * self.n_params)
+
+    bad = run_bitnet_solver(instance, BadVector, wall_limit=30, cpu_limit=30, seed=0)
+    assert not bad["valid"] and bad["invalid_calls"] == 1
+    assert "invalid" in bad["reason"]
+
+    input_dir = tmp_path / "input"
+    (input_dir / "instances").mkdir(parents=True)
+    instance.save(input_dir / "instances" / "toy.json")
+    predictions = bitnet_ingestion.run(
+        input_dir, tmp_path / "out",
+        Path("bitnet_local_optimization/random_search_bitnet.py"),
+        wall_limit=30, cpu_limit=30, check_determinism=True,
+    )
+    assert predictions["toy"]["valid"] and predictions["toy"]["deterministic"] is True
+
+
+def test_bitnet_scoring_checks() -> None:
+    good_toy = {
+        "valid": True, "budget_exceeded": False, "invalid_calls": 0,
+        "deterministic": True, "n_params": 17, "best_weights": [-1] * 17,
+        "best_cost": 0.40, "accuracy": 0.90,
+    }
+    good_hard = {
+        "valid": True, "budget_exceeded": False, "invalid_calls": 0,
+        "deterministic": True, "n_params": 51, "best_weights": [1] * 51,
+        "best_cost": 0.20, "accuracy": 0.90,
+    }
+    score, per_instance = compute_bitnet_scores(
+        {"instances": {"toy": good_toy, "hard": good_hard}}, {}
+    )
+    assert per_instance["toy"] == 0.40
+    assert per_instance["hard"] == 0.20
+    assert abs(score - 0.30) < 1e-12
+
+    def penalised(modification: dict) -> float:
+        prediction = {**good_toy, **modification}
+        _, per = compute_bitnet_scores({"instances": {"toy": prediction}}, {})
+        return per["toy"]
+
+    assert penalised({"best_weights": [2] * 17}) == BITNET_PENALTY
+    assert penalised({"deterministic": False}) == BITNET_PENALTY
+    assert penalised({"budget_exceeded": True}) == BITNET_PENALTY
+    assert penalised({"accuracy": 0.50}) == BITNET_PENALTY
+    assert penalised({"best_cost": 0.60}) == BITNET_PENALTY  # no baseline improvement
+
+
+# ===========================================================================
 # Shared layer (metalab.workspace / gui / scoring)
 # ===========================================================================
 def test_workspace_discovery_and_safe_io(tmp_path: Path) -> None:
@@ -434,6 +756,16 @@ def test_workspace_discovery_and_safe_io(tmp_path: Path) -> None:
     (nested / "copy.txt").write_text("skip me", encoding="utf-8")
     assert "nested_clone/copy.txt" not in tmp_ws.project_files()
 
+    bitnet_ws = ProblemWorkspace.from_app(
+        "bitnet_local_optimization/given/app_bitnet.py",
+        extra_non_solver_files={"visualize_bitnet.py"},
+    )
+    bitnet_solvers = [p.name for p in bitnet_ws.solvers()]
+    assert "random_search_bitnet.py" in bitnet_solvers
+    assert "student_bitnet.py" in bitnet_solvers
+    assert "run_local.py" not in bitnet_solvers
+    assert "visualize_bitnet.py" not in bitnet_solvers
+
 
 def test_scoring_io_helpers(tmp_path: Path) -> None:
     inst_dir = tmp_path / "instances"
@@ -455,6 +787,7 @@ def test_shared_instances_match_seed_zero_builders() -> None:
         ("wind_farm_layout_optimization", WindFarmInstance, build_wflo),
         ("dynamic_drone_routing", DDRPInstance, build_ddrp),
         ("multimodal_continuous_optimization", MMCOInstance, build_mmco),
+        ("bitnet_local_optimization", BitNetInstance, build_bitnet),
     ]
     for folder, instance_cls, builder in checks:
         for name in ("toy", "hard"):
