@@ -22,6 +22,9 @@ from dynamic_drone_routing.given.generate_instances_ddrp import assert_feasible
 from dynamic_drone_routing.given.generate_instances_ddrp import build as build_ddrp
 from dynamic_drone_routing.given.simulator_ddrp import ReoptState, SimulationEnvironment
 from dynamic_drone_routing.random_search_ddrp import RandomSearchPolicy
+from metalab import gui as gui_lib
+from metalab import scoring as scoring_lib
+from metalab.workspace import ProblemWorkspace, run_solver_script
 from multimodal_continuous_optimization import run_local
 from multimodal_continuous_optimization.autograder.ingestion import run_solver
 from multimodal_continuous_optimization.autograder.score import (
@@ -109,7 +112,7 @@ def test_wflo_run_solver_script_and_scoring(tmp_path: Path) -> None:
     build_wflo("toy", seed=0).save(instance)
     solver = Path(wind_farm_layout_optimization.__file__).parent / "random_search_wflo.py"
 
-    outcome = student_wflo.run_solver_script(
+    outcome = run_solver_script(
         solver, instance, tmp_path / "layout.json", seed=0, wall_limit=60, cpu_limit=60
     )
     assert outcome["ok"], outcome["error"]
@@ -384,3 +387,52 @@ def test_mmco_shifted_functions_are_well_posed() -> None:
         env = SignalEnvironment(instance)
         value = env.evaluate(instance.optimum)
         assert abs(value - env.optimum_value) < 1e-9
+
+
+# ===========================================================================
+# Shared layer (metalab.workspace / gui / scoring)
+# ===========================================================================
+def test_workspace_discovery_and_safe_io(tmp_path: Path) -> None:
+    ws = ProblemWorkspace.from_app("wind_farm_layout_optimization/given/app_wflo.py")
+    assert ws.folder.name == "wind_farm_layout_optimization"
+    solver_names = [p.name for p in ws.solvers()]
+    assert "random_search_wflo.py" in solver_names and "student_wflo.py" in solver_names
+    assert "run_local.py" not in solver_names
+    files = ws.project_files()
+    assert "src/metalab/gui.py" in files and "README.md" in files
+
+    try:
+        ws.resolve("../../etc/passwd")
+    except ValueError:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("resolve must reject paths outside the repository")
+
+    tmp_ws = ProblemWorkspace(folder=tmp_path / "prob", repo_root=tmp_path)
+    (tmp_path / "prob").mkdir()
+    tmp_ws.write_text("notes/hello.txt", "hi")
+    assert tmp_ws.read_text("notes/hello.txt") == "hi"
+    assert "notes/hello.txt" in tmp_ws.project_files()
+
+
+def test_scoring_io_helpers(tmp_path: Path) -> None:
+    inst_dir = tmp_path / "instances"
+    inst_dir.mkdir()
+    (inst_dir / "a.json").write_text(json.dumps({"name": "a", "optimum": [1.0, 2.0]}))
+    assert [p.name for p in scoring_lib.find_instances(tmp_path)] == ["a.json"]
+    assert scoring_lib.load_reference(tmp_path)["a"]["optimum"] == [1.0, 2.0]
+
+    res_dir = tmp_path / "out" / "res"
+    res_dir.mkdir(parents=True)
+    (res_dir / "predictions.json").write_text(json.dumps({"instances": {}}))
+    assert scoring_lib.load_predictions(tmp_path / "out") == {"instances": {}}
+
+
+def test_gui_figure_helpers() -> None:
+    import matplotlib.pyplot as plt
+
+    fig, _ = plt.subplots(figsize=(4, 3))
+    png = gui_lib.figure_png(fig)
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    assert gui_lib.fit_width(2.0, max_height=500) == 1000
+    assert gui_lib.fit_width(0.1, max_height=500) == 360

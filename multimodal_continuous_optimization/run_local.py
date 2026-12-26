@@ -21,18 +21,16 @@ or *penalises* (``--penalise``) any call beyond the budget.
 from __future__ import annotations
 
 import argparse
-import importlib.util
-import inspect
 import json
 import sys
 import time
 from pathlib import Path
-from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent  # repository root
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from metalab.scoring import find_solver_class, load_module  # noqa: E402
 from multimodal_continuous_optimization.given.simulator_mmco import (  # noqa: E402
     EvaluationBudgetExceeded,
     Instance,
@@ -59,19 +57,6 @@ KNOWN_SOLVERS: dict[str, type[BaseSolver]] = {
 # ---------------------------------------------------------------------------
 # Solver discovery
 # ---------------------------------------------------------------------------
-def find_solver_class(module: ModuleType) -> type[BaseSolver]:
-    """Return the first concrete :class:`BaseSolver` subclass defined in a module."""
-    for value in vars(module).values():
-        if (
-            isinstance(value, type)
-            and issubclass(value, BaseSolver)
-            and value is not BaseSolver
-            and not inspect.isabstract(value)
-        ):
-            return value
-    raise ValueError("no concrete BaseSolver subclass found in the module")
-
-
 def load_solver(spec: str) -> type[BaseSolver]:
     """Resolve ``--solver`` to a solver class (keyword, the skeleton, or a file)."""
     if spec in KNOWN_SOLVERS:
@@ -81,13 +66,7 @@ def load_solver(spec: str) -> type[BaseSolver]:
         raise SystemExit(
             f"unknown solver '{spec}'. Use one of {sorted(KNOWN_SOLVERS)} or a path to a .py file."
         )
-    module_spec = importlib.util.spec_from_file_location(f"mmco_solver_{path.stem}", path)
-    if module_spec is None or module_spec.loader is None:
-        raise SystemExit(f"cannot import solver from {path}")
-    module = importlib.util.module_from_spec(module_spec)
-    sys.path.insert(0, str(path.parent))
-    module_spec.loader.exec_module(module)
-    return find_solver_class(module)
+    return find_solver_class(load_module(path), BaseSolver)
 
 
 # ---------------------------------------------------------------------------

@@ -27,15 +27,12 @@ Local test (from the repository root)::
 from __future__ import annotations
 
 import argparse
-import importlib.util
-import inspect
 import json
 import signal
-import sys
 import time
 from pathlib import Path
-from types import ModuleType
 
+from metalab.scoring import find_instances, find_solver_class, find_submission, load_module
 from multimodal_continuous_optimization.given.simulator_mmco import (
     EvaluationBudgetExceeded,
     Instance,
@@ -46,60 +43,6 @@ from multimodal_continuous_optimization.student_mmco import BaseSolver, BudgetEx
 
 class SolverTimeout(Exception):
     """Raised when a solver exceeds its wall-clock or CPU-time budget."""
-
-
-# ---------------------------------------------------------------------------
-# Discovery / loading
-# ---------------------------------------------------------------------------
-def find_instances(input_dir: Path) -> list[Path]:
-    for sub in (input_dir / "instances", input_dir):
-        if sub.is_dir():
-            files = sorted(p for p in sub.glob("*.json") if not p.name.startswith("."))
-            if files:
-                return files
-    return []
-
-
-def find_submission(submission_dir: Path) -> Path | None:
-    if submission_dir.is_file():
-        return submission_dir
-    if not submission_dir.is_dir():
-        return None
-    preferred = submission_dir / "solver.py"
-    if preferred.exists():
-        return preferred
-    candidates = [p for p in sorted(submission_dir.glob("*.py")) if p.name != "__init__.py"]
-    for candidate in candidates:
-        try:
-            text = candidate.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        if "BaseSolver" in text or "def solve" in text:
-            return candidate
-    return candidates[0] if candidates else None
-
-
-def load_module(path: Path) -> ModuleType:
-    sys.path.insert(0, str(path.parent))
-    spec = importlib.util.spec_from_file_location(f"submission_{path.stem}", path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot import {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def find_solver_class(module: ModuleType) -> type[BaseSolver]:
-    """Return the first concrete :class:`BaseSolver` subclass in the submission."""
-    for value in vars(module).values():
-        if (
-            isinstance(value, type)
-            and issubclass(value, BaseSolver)
-            and value is not BaseSolver
-            and not inspect.isabstract(value)
-        ):
-            return value
-    raise ValueError("submission defines no concrete BaseSolver subclass")
 
 
 # ---------------------------------------------------------------------------
@@ -207,7 +150,7 @@ def run(
     print(f"Ingestion: {len(instances)} instance(s), submission = {submission}")
     module = load_module(submission)
     try:
-        solver_cls = find_solver_class(module)
+        solver_cls = find_solver_class(module, BaseSolver)
     except Exception as exc:  # noqa: BLE001
         solver_cls = None
         solver_error = str(exc)

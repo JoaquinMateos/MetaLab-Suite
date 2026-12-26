@@ -93,6 +93,9 @@ Streamlit prints a local URL (default <http://localhost:8501>). Pick an
 instance, pick a solver (`random_search_wflo.py`, `student_wflo.py`, or your
 own), set the seed / time limit and press **Run solver**.
 
+Every GUI also has a **Project files** tab: browse and edit any text file of the
+repository, save it, and run the solver again to see the effect.
+
 ### 3.4 The only algorithm: random search
 
 ```bash

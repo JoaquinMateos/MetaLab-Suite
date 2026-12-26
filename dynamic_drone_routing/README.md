@@ -149,6 +149,9 @@ plus a **battery ring** per drone; drop real PNGs named `drone.png`, `depot.png`
 and `package.png` into [`given/assets/`](given/assets/README.md) to use artwork
 instead.
 
+Every GUI also has a **Project files** tab: browse and edit any text file of the
+repository, save it, and run the simulation again to see the effect.
+
 ### 4.4 Your skeleton — object-oriented
 
 Open `student_ddrp.py`. It contains the abstract interface and an empty

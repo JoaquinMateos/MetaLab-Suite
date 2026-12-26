@@ -29,9 +29,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import subprocess
-import sys
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -39,8 +36,6 @@ from pathlib import Path
 import numpy as np
 
 from wind_farm_layout_optimization.given.simulator_wflo import WindFarmEnvironment
-
-ROOT = Path(__file__).resolve().parent.parent  # repository root
 
 
 # =============================================================================
@@ -154,86 +149,6 @@ def run_cli(solver_cls: type[BaseWFLOSolver], argv: list[str] | None = None) -> 
         f"feasible={report['feasible']} ({runtime:.2f}s)"
     )
     return result
-
-
-# =============================================================================
-# Subprocess runtime (strict CPU timeout) used by the GUI and the autograder
-# =============================================================================
-def _cpu_limiter(cpu_seconds: float):
-    """Return a ``preexec_fn`` enforcing a hard CPU-time limit (POSIX)."""
-    try:
-        import resource
-    except ImportError:  # pragma: no cover - non-POSIX platforms
-        return None
-
-    def _limit() -> None:  # pragma: no cover - runs in the child process
-        resource.setrlimit(resource.RLIMIT_CPU, (int(cpu_seconds), int(cpu_seconds) + 1))
-
-    return _limit
-
-
-def run_solver_script(
-    script: str | Path,
-    instance: str | Path,
-    out: str | Path,
-    seed: int = 0,
-    wall_limit: float = 60.0,
-    cpu_limit: float = 60.0,
-    cwd: str | Path = ROOT,
-) -> dict:
-    """Run a solver *script* in a subprocess with a strict CPU + wall timeout.
-
-    Returns ``{"ok": bool, "result": dict | None, "error": str | None,
-    "runtime_s": float}``. The solver must follow the command-line contract
-    ``--instance --out --seed`` and write a JSON file with a ``layout`` key.
-    """
-    out = Path(out)
-    env = os.environ.copy()
-    env["PYTHONPATH"] = str(cwd) + os.pathsep + env.get("PYTHONPATH", "")
-    cmd = [
-        sys.executable,
-        str(Path(script).resolve()),
-        "--instance",
-        str(Path(instance).resolve()),
-        "--out",
-        str(out.resolve()),
-        "--seed",
-        str(seed),
-    ]
-
-    started = time.perf_counter()
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(cwd),
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=wall_limit,
-            preexec_fn=_cpu_limiter(cpu_limit),
-        )
-    except subprocess.TimeoutExpired:
-        return {
-            "ok": False,
-            "result": None,
-            "error": f"timeout: exceeded the {wall_limit:g}s wall / {cpu_limit:g}s CPU limit",
-            "runtime_s": time.perf_counter() - started,
-        }
-
-    runtime = time.perf_counter() - started
-    if proc.returncode != 0:
-        tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-5:]
-        return {
-            "ok": False,
-            "result": None,
-            "error": f"solver exited with code {proc.returncode}: " + " | ".join(tail),
-            "runtime_s": runtime,
-        }
-    if not out.exists():
-        return {"ok": False, "result": None, "error": "solver produced no output file",
-                "runtime_s": runtime}
-    return {"ok": True, "result": json.loads(out.read_text(encoding="utf-8")),
-            "error": None, "runtime_s": runtime}
 
 
 if __name__ == "__main__":

@@ -45,11 +45,10 @@ multimodal_continuous_optimization/
 ├── given/                             # provided — read, do not edit
 │   ├── __init__.py
 │   ├── simulator_mmco.py              # the environment engine (ground truth)
-│   └── generate_instances_mmco.py     # builds the toy/hard terrains
+│   ├── generate_instances_mmco.py     # builds the toy/hard terrains
+│   └── app_mmco.py                    # Streamlit visualiser
 └── autograder/                        # Codabench ingestion.py + score.py
 ```
-
-> A Streamlit visualiser (`given/app_mmco.py`) is the remaining phase.
 
 ---
 
@@ -155,6 +154,18 @@ uv run python multimodal_continuous_optimization/run_local.py --solver my_solver
 | `--seed` | `0` | random seed |
 | `--penalise` | off | penalise over-budget calls instead of cutting the run |
 | `--out` | `solutions/<instance>_<solver>.json` | where to save the run JSON |
+
+### Local GUI (Streamlit)
+
+```bash
+uv run streamlit run multimodal_continuous_optimization/given/app_mmco.py
+```
+
+Pick a terrain and a solver, press **Run solver**, and inspect the landscape
+(2-D contour plot with the hidden signal and the best point; for n-D, the best
+coordinates against the optimum) together with the convergence curve. The
+**Project files** tab lets you edit any text file of the repository, save it and
+run it again.
 
 ---
 

@@ -22,16 +22,15 @@ Codabench invocation (positional arguments)::
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import inspect
 import json
 import signal
-import sys
 import time
 from pathlib import Path
 from types import ModuleType
 
 from dynamic_drone_routing.given.simulator_ddrp import Instance, SimulationEnvironment
+from metalab.scoring import find_instances, find_submission, load_module
 
 INVALID_PENALTY = 1e9
 
@@ -41,46 +40,8 @@ class EventTimeout(Exception):
 
 
 # ---------------------------------------------------------------------------
-# Discovery / loading
+# Loading the submission (discovery helpers live in metalab.scoring)
 # ---------------------------------------------------------------------------
-def find_instances(input_dir: Path) -> list[Path]:
-    for sub in (input_dir / "instances", input_dir):
-        if sub.is_dir():
-            files = sorted(p for p in sub.glob("*.json") if not p.name.startswith("."))
-            if files:
-                return files
-    return []
-
-
-def find_submission(submission_dir: Path) -> Path | None:
-    if submission_dir.is_file():
-        return submission_dir
-    if not submission_dir.is_dir():
-        return None
-    preferred = submission_dir / "solver.py"
-    if preferred.exists():
-        return preferred
-    candidates = [p for p in sorted(submission_dir.glob("*.py")) if p.name != "__init__.py"]
-    for candidate in candidates:
-        try:
-            text = candidate.read_text(encoding="utf-8")
-            if "reoptimize" in text or "BaseSolver" in text:
-                return candidate
-        except OSError:
-            continue
-    return candidates[0] if candidates else None
-
-
-def load_module(path: Path) -> ModuleType:
-    sys.path.insert(0, str(path.parent))
-    spec = importlib.util.spec_from_file_location(f"submission_{path.stem}", path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot import {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def build_policy(module: ModuleType, instance: Instance, seed: int):
     """Find the dispatch policy in the submission module."""
     if hasattr(module, "build_policy"):

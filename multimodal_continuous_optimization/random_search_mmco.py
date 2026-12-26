@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from multimodal_continuous_optimization.student_mmco import BaseSolver
+from multimodal_continuous_optimization.student_mmco import BaseSolver, run_cli
 
 
 class RandomSearchSolver(BaseSolver):
@@ -32,3 +32,7 @@ class RandomSearchSolver(BaseSolver):
         while self.queries < self.budget:
             self.query(self.propose())  # one random point, one evaluation
         return self.best_x
+
+
+if __name__ == "__main__":
+    run_cli(RandomSearchSolver)

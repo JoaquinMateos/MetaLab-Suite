@@ -16,13 +16,9 @@ or, from inside this folder::
 
 from __future__ import annotations
 
-import io
 import json
 import math
-import os
-import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -41,10 +37,10 @@ from matplotlib.patches import Circle, Rectangle  # noqa: E402
 from matplotlib.patches import Polygon as MplPolygon  # noqa: E402
 from matplotlib.transforms import Affine2D  # noqa: E402
 
-FOLDER = Path(__file__).resolve().parents[1]  # the problem folder (student files)
-INSTANCES_DIR = FOLDER / "instances"
+from metalab import gui  # noqa: E402
+from metalab.workspace import ProblemWorkspace  # noqa: E402
+
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"  # optional PNG icons
-NON_SOLVER_FILES = {"__init__.py"}
 PALETTE = ["#2563eb", "#f59e0b", "#16a34a", "#dc2626", "#7c3aed", "#0891b2",
            "#db2777", "#65a30d", "#ea580c", "#4b5563"]
 
@@ -54,47 +50,6 @@ C_DYNAMIC = "#f59e0b"
 C_DELIVERED = "#16a34a"
 C_HIDDEN = "#cbd5e1"
 DEPOT_COLOR = "#334155"
-
-st.set_page_config(page_title="DDRP Studio — MetaLab Suite", layout="wide")
-
-
-# ---------------------------------------------------------------------------
-# Discovery / execution
-# ---------------------------------------------------------------------------
-def list_instances() -> list[Path]:
-    files = sorted(INSTANCES_DIR.glob("*.json"))
-    if not files:
-        with st.spinner("No instances found — generating the defaults…"):
-            from dynamic_drone_routing.given.generate_instances_ddrp import main as gen
-
-            gen([])
-        files = sorted(INSTANCES_DIR.glob("*.json"))
-    return files
-
-
-def list_solvers() -> list[Path]:
-    return sorted(p for p in FOLDER.glob("*.py") if p.name not in NON_SOLVER_FILES)
-
-
-def run_solver_script(
-    script: Path, instance: Path, out: Path, seed: int, timeout: float
-) -> tuple[bool, str]:
-    """Run the policy script in a subprocess and write its run JSON to ``out``."""
-    env = os.environ.copy()
-    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
-    cmd = [sys.executable, str(script.resolve()), "--instance", str(instance.resolve()),
-           "--out", str(out.resolve()), "--seed", str(seed)]
-    try:
-        proc = subprocess.run(cmd, cwd=str(ROOT), env=env, capture_output=True,
-                              text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return False, f"timeout after {timeout:g}s"
-    if proc.returncode != 0:
-        tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-4:]
-        return False, " | ".join(tail) or f"exit code {proc.returncode}"
-    if not out.exists():
-        return False, "no output file produced"
-    return True, ""
 
 
 # ---------------------------------------------------------------------------
@@ -321,82 +276,67 @@ def figure_run(data: dict, t: float, show_full_paths: bool,
     return fig
 
 
-def figure_png(fig: plt.Figure, dpi: int = 115) -> bytes:
-    """Render a figure to tightly-cropped PNG bytes (so it fits the viewport)."""
-    buffer = io.BytesIO()
-    fig.savefig(buffer, format="png", dpi=dpi, bbox_inches="tight", pad_inches=0.12)
-    plt.close(fig)
-    return buffer.getvalue()
-
-
-def display_width(data: dict, max_height: int = 540, max_width: int = 1040) -> int:
-    """A pixel width that keeps the map's height below ``max_height``."""
+def data_aspect(data: dict) -> float:
+    """Aspect ratio (width / height) of the map area, for viewport sizing."""
     xs = [data["depot"][0], *[o["x"] for o in data["orders"]]]
     ys = [data["depot"][1], *[o["y"] for o in data["orders"]]]
-    aspect = ((max(xs) - min(xs)) or 1.0) / ((max(ys) - min(ys)) or 1.0)
-    return int(min(max_width, max(380, max_height * aspect)))
+    return ((max(xs) - min(xs)) or 1.0) / ((max(ys) - min(ys)) or 1.0)
 
 
 # ---------------------------------------------------------------------------
-# Sidebar
+# App
 # ---------------------------------------------------------------------------
-st.sidebar.header("Workday")
-instance_files = list_instances()
-inst_choice = st.sidebar.selectbox("JSON instance", [p.name for p in instance_files])
-instance_path = INSTANCES_DIR / inst_choice
-instance_data = json.loads(instance_path.read_text(encoding="utf-8"))
-workday = float(instance_data["workday"])
+def main() -> None:
+    gui.setup_page("DDRP Studio — MetaLab Suite")
+    ws = ProblemWorkspace.from_app(__file__)
 
-st.sidebar.header("Policy")
-solvers = list_solvers()
-solver_choice = st.sidebar.selectbox("Python solver script", [p.name for p in solvers])
-custom = st.sidebar.text_input("…or a custom path", value="")
-solver_path = Path(custom) if custom.strip() else (FOLDER / solver_choice)
+    def generate() -> None:
+        from dynamic_drone_routing.given.generate_instances_ddrp import main as gen
+        gen([])
 
-st.sidebar.header("Run")
-seed = st.sidebar.number_input("Seed", value=0, step=1)
-time_limit = st.sidebar.slider("Time limit (s)", 1.0, 120.0, 20.0, step=1.0)
-run = st.sidebar.button("Run simulation", type="primary")
+    instance_path = gui.sidebar_instance(ws, generate)
+    instance_data = json.loads(instance_path.read_text(encoding="utf-8"))
+    workday = float(instance_data["workday"])
+    solver_path = gui.sidebar_solver(ws)
+    seed, time_limit, run = gui.sidebar_run("Run simulation")
 
-# ---------------------------------------------------------------------------
-# Main panel
-# ---------------------------------------------------------------------------
-st.title("DDRP Studio")
-st.caption(
-    "Run the SimPy engine on a workday and inspect the drone routes. Dynamic "
-    "orders light up as they appear over the timeline."
-)
+    gui.header(
+        "DDRP Studio",
+        "Run the SimPy engine on a workday and inspect the drone routes. Dynamic "
+        "orders light up as they appear over the timeline.",
+    )
+    fleet = instance_data["fleet"]
+    gui.metrics([
+        ("Orders", len(instance_data["orders"])),
+        ("Drones", fleet["n_drones"]),
+        ("Capacity Q", f"{fleet['capacity']} kg"),
+        ("Max range", f"{fleet['max_range']}"),
+    ])
 
-fleet = instance_data["fleet"]
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Orders", len(instance_data["orders"]))
-c2.metric("Drones", fleet["n_drones"])
-c3.metric("Capacity Q", f"{fleet['capacity']} kg")
-c4.metric("Max range", f"{fleet['max_range']}")
+    if run:
+        gui.execute(ws, solver_path, instance_path, seed, time_limit)
 
-if run:
-    with st.spinner(f"Running {solver_path.name}…"), tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "run.json"
-        ok, error = run_solver_script(solver_path, instance_path, out, int(seed), float(time_limit))
-        data = json.loads(out.read_text(encoding="utf-8")) if ok else None
-    if not ok:
-        st.error(f"Simulation failed: {error}")
-        st.session_state.pop("ddrp_run", None)
-    else:
-        st.session_state["ddrp_run"] = data
+    data = st.session_state.get(gui.RUN_KEY)
+    tab_view, tab_files = st.tabs(["Visualiser", "Project files"])
+    with tab_view:
+        render_visualiser(data, workday)
+    with tab_files:
+        gui.file_explorer(ws)
 
-data = st.session_state.get("ddrp_run")
 
-if data is None:
-    st.info("Pick a policy in the sidebar and press **Run simulation**.")
-else:
+def render_visualiser(data: dict | None, workday: float) -> None:
+    if data is None:
+        st.info("Pick a policy in the sidebar and press **Run simulation**.")
+        return
+
     report = data["report"]
-    m1, m2, m3, m4, m5 = st.columns(5)
-    m1.metric("Served", f"{report['served']} / {report['total_orders']}")
-    m2.metric("Distance", f"{report['distance']:.1f}")
-    m3.metric("Swaps", report["swaps"])
-    m4.metric("Valid", "yes" if report["valid"] else "NO")
-    m5.metric("Makespan", f"{report['makespan']:.0f} min")
+    gui.metrics([
+        ("Served", f"{report['served']} / {report['total_orders']}"),
+        ("Distance", f"{report['distance']:.1f}"),
+        ("Swaps", report["swaps"]),
+        ("Valid", "yes" if report["valid"] else "NO"),
+        ("Makespan", f"{report['makespan']:.0f} min"),
+    ])
 
     if not report["valid"]:
         st.warning(
@@ -451,24 +391,26 @@ else:
     revealed = sum(1 for o in data["orders"] if o["release_time"] <= t)
     delivered = sum(1 for o in data["orders"]
                     if o["id"] in deliveries and deliveries[o["id"]] <= t)
-    d1, d2, d3, d4 = st.columns(4)
-    d1.metric("Revealed", revealed)
-    d2.metric("Delivered", delivered)
-    d3.metric("Pending", revealed - delivered)
-    d4.metric("Clock", f"{t:.0f} min")
+    gui.metrics([
+        ("Revealed", revealed),
+        ("Delivered", delivered),
+        ("Pending", revealed - delivered),
+        ("Clock", f"{t:.0f} min"),
+    ])
 
+    aspect = data_aspect(data)
     if play:
         frame = st.empty()
-        width = display_width(data, max_height=max_h)
+        width = gui.fit_width(aspect, max_height=max_h)
         for moment in step_times[step:]:
-            figure = figure_run(data, moment, show_full, workday=workday)
-            frame.image(figure_png(figure), width=width)
+            frame.image(gui.figure_png(figure_run(data, moment, show_full, workday=workday)),
+                        width=width)
             time.sleep(float(speed))
         st.session_state["_goto_last"] = True  # applied at the top of the next run
         st.rerun()
     else:
-        st.image(figure_png(figure_run(data, t, show_full, workday=workday)),
-                 width=display_width(data, max_height=max_h))
+        gui.show_figure(figure_run(data, t, show_full, workday=workday),
+                        aspect=aspect, max_height=max_h)
 
     left, right = st.columns([3, 2])
     with left, st.expander("Event feed", expanded=True):
@@ -485,3 +427,7 @@ else:
             st.caption("No events yet.")
     with right, st.expander("Run JSON (without trajectories)"):
         st.json({k: v for k, v in data.items() if k not in ("trajectories", "events")})
+
+
+if __name__ == "__main__":
+    main()

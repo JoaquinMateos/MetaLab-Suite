@@ -21,8 +21,12 @@ given is the random search in ``random_search_mmco.py``; test your code with
 
 from __future__ import annotations
 
+import argparse
+import json
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 import numpy as np
 
@@ -142,3 +146,63 @@ class MySolver(BaseSolver):
 
         # TODO 3 --- return the best point found (self.best_x).
         raise NotImplementedError("Implement MySolver.solve() --- see the TODO notes above.")
+
+
+# =============================================================================
+# Shared command-line contract (used by the GUI and the autograder)
+# =============================================================================
+def build_arg_parser(description: str = "MMCO solver") -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--instance", type=Path, required=True, help="instance JSON")
+    parser.add_argument("--out", type=Path, required=True, help="where to write the run JSON")
+    parser.add_argument("--seed", type=int, default=0, help="random seed")
+    return parser
+
+
+def run_cli(solver_cls: type[BaseSolver], argv: list[str] | None = None) -> dict:
+    """Run ``solver_cls`` on an instance and write the standard result JSON."""
+    from multimodal_continuous_optimization.given.simulator_mmco import (
+        EvaluationBudgetExceeded,
+        Instance,
+        SignalEnvironment,
+    )
+
+    args = build_arg_parser(f"{solver_cls.__name__} --- MMCO solver").parse_args(argv)
+    instance = Instance.load(args.instance)
+    env = SignalEnvironment(instance)  # strict budget: over-budget calls raise
+    solver = solver_cls(
+        evaluate=env.evaluate, dimension=instance.dimension,
+        lower=instance.lower, upper=instance.upper,
+        budget=instance.max_evaluations, seed=args.seed,
+    )
+
+    started = time.perf_counter()
+    error = None
+    try:
+        solver.solve()
+    except NotImplementedError as exc:
+        print(f"[skeleton] {exc}")
+        return {}
+    except (BudgetExhausted, EvaluationBudgetExceeded) as exc:
+        error = str(exc)
+    runtime = time.perf_counter() - started
+
+    result = {
+        "solver": solver.name,
+        "solver_class": solver_cls.__name__,
+        "seed": args.seed,
+        "runtime_s": runtime,
+        "error": error,
+        "solver_history": [[int(q), float(v)] for q, v in solver.history],
+        **env.export(),
+    }
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    report = env.report()
+    print(f"[{solver.name}] evaluations={report['evaluations']}/{report['budget']} "
+          f"best={report['best_value']:.6g} gap={report['gap']:.6g} valid={report['valid']}")
+    return result
+
+
+if __name__ == "__main__":
+    run_cli(MySolver)

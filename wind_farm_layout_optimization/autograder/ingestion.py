@@ -27,40 +27,9 @@ import argparse
 import json
 from pathlib import Path
 
+from metalab.scoring import find_instances, find_submission
+from metalab.workspace import run_solver_script
 from wind_farm_layout_optimization.given.simulator_wflo import WindFarmEnvironment
-from wind_farm_layout_optimization.student_wflo import run_solver_script
-
-
-# ---------------------------------------------------------------------------
-# Discovery
-# ---------------------------------------------------------------------------
-def find_instances(input_dir: Path) -> list[Path]:
-    """All instance JSON files, preferring an ``instances/`` sub-directory."""
-    for sub in (input_dir / "instances", input_dir):
-        if sub.is_dir():
-            files = sorted(p for p in sub.glob("*.json") if not p.name.startswith("."))
-            if files:
-                return files
-    return []
-
-
-def find_solver(submission_dir: Path) -> Path | None:
-    """Locate the solver script inside the submission."""
-    if submission_dir.is_file():
-        return submission_dir
-    if not submission_dir.is_dir():
-        return None
-    preferred = submission_dir / "solver.py"
-    if preferred.exists():
-        return preferred
-    candidates = [p for p in sorted(submission_dir.glob("*.py")) if p.name != "__init__.py"]
-    for candidate in candidates:
-        try:
-            if "BaseWFLOSolver" in candidate.read_text(encoding="utf-8"):
-                return candidate
-        except OSError:
-            continue
-    return candidates[0] if candidates else None
 
 
 # ---------------------------------------------------------------------------
@@ -74,7 +43,7 @@ def run(
 ) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
     instances = find_instances(input_dir)
-    solver = find_solver(submission_dir)
+    solver = find_submission(submission_dir)
     if solver is None:
         raise SystemExit(f"no solver script found in submission dir: {submission_dir}")
     if not instances:

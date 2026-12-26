@@ -114,9 +114,12 @@ MetaLab Suite/
 │   ├── dynamic_drone_routing.tex/.pdf           # advanced
 │   └── multimodal_continuous_optimization.tex/.pdf
 ├── src/
-│   └── metalab/                   # shared, problem-agnostic helpers
+│   └── metalab/                   # shared layer used by every problem
 │       ├── __init__.py
-│       └── trace.py               # ConvergenceTrace (convergence curves)
+│       ├── trace.py               # ConvergenceTrace (convergence curves)
+│       ├── workspace.py           # ProblemWorkspace + solver subprocess runner
+│       ├── gui.py                 # Streamlit base (sidebar, figures, file editor)
+│       └── scoring.py             # Codabench ingestion/score plumbing
 ├── wind_farm_layout_optimization/ # Problem #1 — student assignment
 │   ├── student_wflo.py            # YOUR FILE: OOP skeleton (BaseWFLOSolver + MySolver)
 │   ├── random_search_wflo.py      # the ONLY algorithm given (random search)
@@ -143,7 +146,8 @@ MetaLab Suite/
     ├── instances/  solutions/     # data / your outputs (git-ignored)
     ├── given/                     # provided — do not edit
     │   ├── simulator_mmco.py      #   environment engine (evaluation budget)
-    │   └── generate_instances_mmco.py
+    │   ├── generate_instances_mmco.py
+    │   └── app_mmco.py            #   Streamlit visualiser
     └── autograder/                # Codabench ingestion.py + score.py
 ```
 
@@ -160,9 +164,23 @@ the provided tools and the autograder are tucked into subfolders.
 | `instances/`, `solutions/` | Data and your outputs |
 | `given/simulator_<problem>.py` | Provided: the objective / simulation (the "ground truth") |
 | `given/generate_instances_<problem>.py` | Provided: builds the `toy` and `hard` instances |
-| `given/app_<problem>.py` | Provided: Streamlit GUI |
+| `given/app_<problem>.py` | Provided: Streamlit GUI (a thin layer over `metalab.gui`) |
 | `autograder/ingestion.py`, `autograder/score.py` | Backend: Codabench autograder |
 | `README.md` | Technical guide (referenced by the problem's PDF) |
+
+### Shared GUI base
+
+The three GUIs do **not** duplicate their scaffolding: `metalab.gui` provides
+the page setup, the sidebar (instance, solver, seed, time limit, Run), the
+subprocess execution with timeout/error handling and the figure rendering;
+`metalab.workspace` provides the workspace layout and the solver runner; and
+`metalab.scoring` provides the Codabench ingestion/score plumbing. Each
+`given/app_<problem>.py` only defines its problem-specific `figure_*` function
+and a `main()` of a few lines.
+
+Every GUI also ships a **Project files** tab: browse and edit any text file of
+the repository, **Save** it (or create a new file), switch back to the
+Visualiser tab and press **Run** to see the effect immediately.
 
 ---
 

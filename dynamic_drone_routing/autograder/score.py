@@ -26,17 +26,11 @@ import argparse
 import json
 from pathlib import Path
 
+from metalab.scoring import load_predictions
+
 INVALID_PENALTY = 1e9
 UNSERVED_WEIGHT = 1000.0
 SWAP_WEIGHT = 10.0
-
-
-def load_predictions(input_dir: Path) -> dict:
-    """Predictions live in ``input/res/predictions.json`` on Codabench."""
-    for candidate in (input_dir / "res" / "predictions.json", input_dir / "predictions.json"):
-        if candidate.exists():
-            return json.loads(candidate.read_text(encoding="utf-8"))
-    raise SystemExit(f"no predictions.json found under {input_dir}")
 
 
 def is_valid(prediction: dict) -> bool:

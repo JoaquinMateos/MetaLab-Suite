@@ -30,37 +30,9 @@ import json
 import math
 from pathlib import Path
 
+from metalab.scoring import load_predictions, load_reference
+
 SEVERE_PENALTY = 1e9
-
-
-def load_predictions(input_dir: Path) -> dict:
-    """Predictions live in ``input/res/`` on Codabench (JSON or legacy ``.txt``)."""
-    for candidate in (
-        input_dir / "res" / "predictions.json",
-        input_dir / "predictions.json",
-        input_dir / "res" / "predictions.txt",
-        input_dir / "predictions.txt",
-    ):
-        if candidate.exists():
-            return json.loads(candidate.read_text(encoding="utf-8"))
-    raise SystemExit(f"no predictions file found under {input_dir}")
-
-
-def load_reference(input_dir: Path) -> dict:
-    """Optional reference instances (with the hidden optimum) in ``input/ref/``."""
-    for sub in (input_dir / "ref", input_dir / "instances", input_dir):
-        if sub.is_dir():
-            reference: dict[str, dict] = {}
-            for path in sorted(sub.glob("*.json")):
-                try:
-                    data = json.loads(path.read_text(encoding="utf-8"))
-                except (OSError, ValueError):
-                    continue
-                if isinstance(data, dict) and "optimum" in data and "name" in data:
-                    reference[data["name"]] = data
-            if reference:
-                return reference
-    return {}
 
 
 def normalized_error(best_x, optimum, dimension: int, bounds) -> float:

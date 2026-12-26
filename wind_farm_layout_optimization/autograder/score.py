@@ -31,21 +31,7 @@ import argparse
 import json
 from pathlib import Path
 
-
-def load_predictions(input_dir: Path) -> dict:
-    """Predictions live in ``input/res/predictions.json`` on Codabench."""
-    for candidate in (input_dir / "res" / "predictions.json", input_dir / "predictions.json"):
-        if candidate.exists():
-            return json.loads(candidate.read_text(encoding="utf-8"))
-    raise SystemExit(f"no predictions.json found under {input_dir}")
-
-
-def load_reference(input_dir: Path) -> dict:
-    """Optional reference data in ``input/ref/reference.json``."""
-    for candidate in (input_dir / "ref" / "reference.json", input_dir / "reference.json"):
-        if candidate.exists():
-            return json.loads(candidate.read_text(encoding="utf-8"))
-    return {}
+from metalab.scoring import load_predictions, load_reference
 
 
 def compute_scores(predictions: dict, reference: dict) -> tuple[float, dict]:
