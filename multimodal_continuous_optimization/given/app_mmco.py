@@ -125,31 +125,27 @@ def main() -> None:
         gui.execute(ws, solver_path, instance_path, seed, time_limit)
 
     data = st.session_state.get(gui.RUN_KEY)
-    tab_view, tab_files = st.tabs(["Visualiser", "Project files"])
-    with tab_view:
-        if data is None:
-            st.info("Choose a solver in the sidebar and press **Run solver**.")
-        else:
-            report = data["report"]
-            gui.metrics([
-                ("Evaluations", f"{report['evaluations']} / {report['budget']}"),
-                ("Best value", f"{report['best_value']:.6g}"),
-                ("Gap", f"{report['gap']:.3g}"),
-                ("Hit", "yes" if report["hit"] else "no"),
-                ("Valid", "yes" if report["valid"] else "no"),
-            ])
-            left, right = st.columns([3, 2])
-            with left:
-                gui.show_and_save_figure(ws, data, landscape_figure(data), "landscape")
-            with right:
-                gui.show_and_save_figure(ws, data, convergence_figure(data), "convergence")
-            with st.expander("Your graphics", expanded=bool(data.get("traces"))):
-                gui.render_student_graphics(ws, data)
-            with st.expander("Solver output (JSON)"):
-                st.json({k: v for k, v in data.items()
-                         if k not in ("trace", "solver_history")})
-    with tab_files:
-        gui.file_explorer(ws)
+    if data is None:
+        st.info("Choose a solver in the sidebar and press **Run solver**.")
+    else:
+        report = data["report"]
+        gui.metrics([
+            ("Evaluations", f"{report['evaluations']} / {report['budget']}"),
+            ("Best value", f"{report['best_value']:.6g}"),
+            ("Gap", f"{report['gap']:.3g}"),
+            ("Hit", "yes" if report["hit"] else "no"),
+            ("Valid", "yes" if report["valid"] else "no"),
+        ])
+        left, right = st.columns([3, 2])
+        with left:
+            gui.show_and_save_figure(ws, data, landscape_figure(data), "landscape")
+        with right:
+            gui.show_and_save_figure(ws, data, convergence_figure(data), "convergence")
+        with st.expander("Your graphics", expanded=bool(data.get("traces"))):
+            gui.render_student_graphics(ws, data)
+        with st.expander("Solver output (JSON)"):
+            st.json({k: v for k, v in data.items()
+                     if k not in ("trace", "solver_history")})
 
 
 if __name__ == "__main__":

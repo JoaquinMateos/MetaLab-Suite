@@ -64,47 +64,43 @@ def main() -> None:
         gui.execute(ws, solver_path, instance_path, seed, time_limit)
 
     data = st.session_state.get(gui.RUN_KEY)
-    tab_view, tab_files = st.tabs(["Visualiser", "Project files"])
-    with tab_view:
-        if data is None:
-            st.info("Choose a solver in the sidebar and press **Run solver**.")
+    if data is None:
+        st.info("Choose a solver in the sidebar and press **Run solver**.")
+    else:
+        report = data["report"]
+        best_cost = report.get("best_cost")
+        accuracy = report.get("best_accuracy")
+        sparsity = report.get("best_sparsity")
+        gui.metrics([
+            ("Evaluations", f"{report['evaluations']} / {report['budget']}"),
+            ("Best cost", f"{best_cost:.6g}" if best_cost is not None else "n/a"),
+            ("Accuracy", f"{accuracy * 100:.1f} %" if accuracy is not None else "n/a"),
+            ("Sparsity", f"{sparsity * 100:.1f} %" if sparsity is not None else "n/a"),
+            ("Valid", "yes" if report["valid"] else "no"),
+        ])
+        weights = report.get("best_weights")
+        if not weights:
+            st.warning("This run produced no valid ternary weight vector.")
         else:
-            report = data["report"]
-            best_cost = report.get("best_cost")
-            accuracy = report.get("best_accuracy")
-            sparsity = report.get("best_sparsity")
-            gui.metrics([
-                ("Evaluations", f"{report['evaluations']} / {report['budget']}"),
-                ("Best cost", f"{best_cost:.6g}" if best_cost is not None else "n/a"),
-                ("Accuracy", f"{accuracy * 100:.1f} %" if accuracy is not None else "n/a"),
-                ("Sparsity", f"{sparsity * 100:.1f} %" if sparsity is not None else "n/a"),
-                ("Valid", "yes" if report["valid"] else "no"),
-            ])
-            weights = report.get("best_weights")
-            if not weights:
-                st.warning("This run produced no valid ternary weight vector.")
-            else:
-                left, right = st.columns([3, 2])
-                with left:
-                    gui.show_and_save_figure(
-                        ws, data, decision_boundary_figure(instance, weights),
-                        "decision_boundary",
-                    )
-                with right:
-                    gui.show_and_save_figure(
-                        ws, data, convergence_figure(data), "convergence"
-                    )
+            left, right = st.columns([3, 2])
+            with left:
                 gui.show_and_save_figure(
-                    ws, data, network_figure(instance, weights), "network",
-                    max_height=430,
+                    ws, data, decision_boundary_figure(instance, weights),
+                    "decision_boundary",
                 )
-            with st.expander("Your graphics", expanded=bool(data.get("traces"))):
-                gui.render_student_graphics(ws, data)
-            with st.expander("Solver output (JSON)"):
-                st.json({k: v for k, v in data.items()
-                         if k not in ("instance", "trace", "solver_history")})
-    with tab_files:
-        gui.file_explorer(ws)
+            with right:
+                gui.show_and_save_figure(
+                    ws, data, convergence_figure(data), "convergence"
+                )
+            gui.show_and_save_figure(
+                ws, data, network_figure(instance, weights), "network",
+                max_height=430,
+            )
+        with st.expander("Your graphics", expanded=bool(data.get("traces"))):
+            gui.render_student_graphics(ws, data)
+        with st.expander("Solver output (JSON)"):
+            st.json({k: v for k, v in data.items()
+                     if k not in ("instance", "trace", "solver_history")})
 
 
 if __name__ == "__main__":

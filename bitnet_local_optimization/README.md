@@ -63,7 +63,7 @@ regenerates them with seed 0 automatically.
 4. **Run solver** — runs the selected script, saves the result and refreshes
    the view.
 
-### 2.2 The Visualiser tab
+### 2.2 The visualiser
 
 After a run you get:
 
@@ -79,18 +79,7 @@ After a run you get:
   `figures(data)` hook — see §5;
 * **Solver output (JSON)**: the result dictionary without the dataset/traces.
 
-### 2.3 The Project files tab — edit without leaving the GUI
-
-Next to **Visualiser** there is a **Project files** tab:
-
-1. pick any text file of the repository (for example `student_bitnet.py`);
-2. edit it in the text box and press **Save** (**Revert** discards changes);
-3. use **Create a new file** to add e.g. `my_solver.py` under the repository;
-4. switch back to **Visualiser** and press **Run solver** to see the effect.
-
-Only text files up to 400 KB are shown and paths cannot escape the repository.
-
-### 2.4 Where your results are saved
+### 2.3 Where your results are saved
 
 | Output | File |
 | --- | --- |
@@ -127,7 +116,7 @@ All commands below are run **from the repository root**, after `uv sync`.
 
 ## 4. Changing the solver
 
-Open `student_bitnet.py` (directly or in the **Project files** tab). The **only**
+Open `student_bitnet.py`. The **only**
 way your solver learns anything about the network's quality is the evaluator
 callback `evaluate(weights) -> float`: you never see the dataset, labels or the
 loss formula inside your search.
@@ -222,8 +211,8 @@ Until you implement `solve`, the skeleton prints a friendly reminder.
 
 ### 4.3 Writing a brand-new solver file
 
-Create `my_solver.py` in this folder (the **Create** button in **Project files**
-works too). Subclass `BaseSolver` and end the file with:
+Create `my_solver.py` in this folder. Subclass `BaseSolver` and end the file
+with:
 
 ```python
 from bitnet_local_optimization.student_bitnet import BaseSolver, run_cli

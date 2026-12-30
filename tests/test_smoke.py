@@ -729,32 +729,12 @@ def test_bitnet_scoring_checks() -> None:
 # ===========================================================================
 # Shared layer (metalab.workspace / gui / scoring)
 # ===========================================================================
-def test_workspace_discovery_and_safe_io(tmp_path: Path) -> None:
+def test_workspace_discovery() -> None:
     ws = ProblemWorkspace.from_app("wind_farm_layout_optimization/given/app_wflo.py")
     assert ws.folder.name == "wind_farm_layout_optimization"
     solver_names = [p.name for p in ws.solvers()]
     assert "random_search_wflo.py" in solver_names and "student_wflo.py" in solver_names
     assert "run_local.py" not in solver_names
-    files = ws.project_files()
-    assert "src/metalab/gui.py" in files and "README.md" in files
-
-    try:
-        ws.resolve("../../etc/passwd")
-    except ValueError:
-        pass
-    else:  # pragma: no cover
-        raise AssertionError("resolve must reject paths outside the repository")
-
-    tmp_ws = ProblemWorkspace(folder=tmp_path / "prob", repo_root=tmp_path)
-    (tmp_path / "prob").mkdir()
-    tmp_ws.write_text("notes/hello.txt", "hi")
-    assert tmp_ws.read_text("notes/hello.txt") == "hi"
-    assert "notes/hello.txt" in tmp_ws.project_files()
-
-    nested = tmp_path / "nested_clone"
-    (nested / ".git").mkdir(parents=True)
-    (nested / "copy.txt").write_text("skip me", encoding="utf-8")
-    assert "nested_clone/copy.txt" not in tmp_ws.project_files()
 
     bitnet_ws = ProblemWorkspace.from_app(
         "bitnet_local_optimization/given/app_bitnet.py",

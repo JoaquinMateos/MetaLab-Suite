@@ -154,45 +154,41 @@ def main() -> None:
         gui.execute(ws, solver_path, instance_path, seed, time_limit)
 
     data = st.session_state.get(gui.RUN_KEY)
-    tab_view, tab_files = st.tabs(["Visualiser", "Project files"])
-    with tab_view:
-        if data is None:
-            st.info("Choose a solver in the sidebar and press **Run solver**.")
-            gui.show_figure(figure_layout(env, env.random_layout(seed=0), scenario, draw_cones))
-        else:
-            report = data.get("report") or env.evaluate(data["layout"])
-            gui.metrics([
-                ("Expected power", f"{report['expected_power_mw']:.2f} MW"),
-                ("Efficiency", f"{report['expected_efficiency'] * 100:.1f} %"),
-                ("Feasible", "yes" if report["feasible"] else "no"),
-                ("Runtime", f"{data['runtime_s']:.2f} s"),
-            ])
-            if not report["feasible"]:
-                st.warning("Infeasible layout — " + ", ".join(
-                    f"{k}: {report[k]}" for k in ("outside_terrain", "inside_exclusion",
-                                                  "spacing_violations") if report.get(k)
-                ))
-            left, right = st.columns([3, 2])
-            with left:
+    if data is None:
+        st.info("Choose a solver in the sidebar and press **Run solver**.")
+        gui.show_figure(figure_layout(env, env.random_layout(seed=0), scenario, draw_cones))
+    else:
+        report = data.get("report") or env.evaluate(data["layout"])
+        gui.metrics([
+            ("Expected power", f"{report['expected_power_mw']:.2f} MW"),
+            ("Efficiency", f"{report['expected_efficiency'] * 100:.1f} %"),
+            ("Feasible", "yes" if report["feasible"] else "no"),
+            ("Runtime", f"{data['runtime_s']:.2f} s"),
+        ])
+        if not report["feasible"]:
+            st.warning("Infeasible layout — " + ", ".join(
+                f"{k}: {report[k]}" for k in ("outside_terrain", "inside_exclusion",
+                                              "spacing_violations") if report.get(k)
+            ))
+        left, right = st.columns([3, 2])
+        with left:
+            gui.show_and_save_figure(
+                ws, data, figure_layout(env, data["layout"], scenario, draw_cones), "layout"
+            )
+        with right:
+            history = data.get("history") or []
+            if history:
                 gui.show_and_save_figure(
-                    ws, data, figure_layout(env, data["layout"], scenario, draw_cones), "layout"
+                    ws, data,
+                    convergence_figure(history, data.get("solver", "solver")),
+                    "convergence",
                 )
-            with right:
-                history = data.get("history") or []
-                if history:
-                    gui.show_and_save_figure(
-                        ws, data,
-                        convergence_figure(history, data.get("solver", "solver")),
-                        "convergence",
-                    )
-                else:
-                    st.info("This solver did not report a convergence history.")
-            with st.expander("Your graphics", expanded=bool(data.get("traces"))):
-                gui.render_student_graphics(ws, data)
-            with st.expander("Solver output (JSON)"):
-                st.json({k: v for k, v in data.items() if k != "layout"})
-    with tab_files:
-        gui.file_explorer(ws)
+            else:
+                st.info("This solver did not report a convergence history.")
+        with st.expander("Your graphics", expanded=bool(data.get("traces"))):
+            gui.render_student_graphics(ws, data)
+        with st.expander("Solver output (JSON)"):
+            st.json({k: v for k, v in data.items() if k != "layout"})
 
 
 if __name__ == "__main__":

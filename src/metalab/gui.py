@@ -11,9 +11,7 @@ in this module gives it, for free:
   helpers to save any figure under ``solutions/figures/``;
 * rendering of student graphics: every numeric series recorded with
   ``self.trace(...)`` and every figure returned by the optional
-  ``figures(data)`` hook of the solver script;
-* a **Project files** tab where the user can browse and edit any text file of
-  the repository (e.g. tweak a solver, save it, and run it again).
+  ``figures(data)`` hook of the solver script.
 """
 
 from __future__ import annotations
@@ -279,47 +277,3 @@ def render_student_graphics(ws: ProblemWorkspace, data: dict,
     else:
         st.caption(f"Saved {len(saved)} figure(s) under `solutions/figures/`.")
     return saved
-
-
-# ---------------------------------------------------------------------------
-# Project files: browse + edit + save any text file of the repository
-# ---------------------------------------------------------------------------
-def file_explorer(ws: ProblemWorkspace) -> None:
-    """A file browser / editor for the whole repository, inside the GUI."""
-    st.subheader("Project files")
-    st.caption(
-        "Browse and edit any text file of the repository. Save, switch back to "
-        "the Visualiser tab and press Run to see the effect of your change."
-    )
-    files = ws.project_files()
-    if not files:
-        st.info("No editable files found.")
-        return
-
-    current = st.selectbox("File", files, key="mm_file")
-    try:
-        content = ws.read_text(current)
-    except OSError as exc:
-        st.error(f"Cannot read {current}: {exc}")
-        return
-
-    edited = st.text_area("Content", content, height=460, key=f"mm_editor::{current}")
-    col_save, col_revert, _ = st.columns([1, 1, 4])
-    if col_save.button("Save", type="primary", disabled=(edited == content)):
-        ws.write_text(current, edited)
-        st.success(f"Saved {current}")
-        st.rerun()
-    if col_revert.button("Revert"):
-        st.session_state.pop(f"mm_editor::{current}", None)
-        st.rerun()
-
-    with st.expander("Create a new file"):
-        new_path = st.text_input("Relative path", value="", placeholder="e.g. my_solver.py")
-        if st.button("Create") and new_path.strip():
-            try:
-                ws.write_text(new_path.strip(), "")
-            except (OSError, ValueError) as exc:
-                st.error(str(exc))
-            else:
-                st.success(f"Created {new_path.strip()}")
-                st.rerun()

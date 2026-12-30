@@ -317,11 +317,7 @@ def main() -> None:
         gui.execute(ws, solver_path, instance_path, seed, time_limit)
 
     data = st.session_state.get(gui.RUN_KEY)
-    tab_view, tab_files = st.tabs(["Visualiser", "Project files"])
-    with tab_view:
-        render_visualiser(ws, data, workday)
-    with tab_files:
-        gui.file_explorer(ws)
+    render_visualiser(ws, data, workday)
 
 
 def render_visualiser(ws: ProblemWorkspace, data: dict | None, workday: float) -> None:

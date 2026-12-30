@@ -19,9 +19,8 @@ where students can:
 1. **generate** reproducible instances,
 2. **run** a reference baseline solver,
 3. **explore** the solution space in a local web GUI,
-4. **edit their solver without leaving the GUI** (Project files tab),
-5. **record anything they need per step** and **draw their own figures**,
-6. **keep every run and every figure saved locally** under `solutions/`.
+4. **record anything they need per step** and **draw their own figures**,
+5. **keep every run and every figure saved locally** under `solutions/`.
 
 Everything is managed with a single [**uv**](https://docs.astral.sh/uv/) project:
 one lockfile, one virtual environment, many problems.
@@ -138,23 +137,11 @@ All four GUIs share the same layout, built on `metalab.gui`.
 | **Run** | Runs the solver in a subprocess, saves the result and refreshes the view. |
 | Problem-specific **View** controls | WFLO: wake direction and cones. DDRP: map size, step-by-step timeline, playback. |
 
-### Visualiser tab
+### Visualiser
 
-Shows the metric cards, the problem's built-in figures, an expander with the
-solver output (JSON), and a **Your graphics** expander with everything your
-solver recorded or drew (see below).
-
-### Project files tab — edit code without leaving the GUI
-
-Next to **Visualiser** every GUI has a **Project files** tab:
-
-1. choose any text file of the repository from the **File** dropdown;
-2. edit it in the box and press **Save** (or **Revert** to discard changes);
-3. use **Create a new file** to add e.g. `my_solver.py` under the repository;
-4. switch back to **Visualiser** and press **Run** to see the effect.
-
-Only text files up to 400 KB are listed, and paths are checked so you cannot
-edit files outside the repository.
+The main view shows the metric cards, the problem's built-in figures, an
+expander with the solver output (JSON), and a **Your graphics** expander with
+everything your solver recorded or drew (see below).
 
 ### Where your results are saved
 
@@ -171,7 +158,7 @@ The GUI shows a toast with the exact JSON path after each run.
 
 ## How to change the solver
 
-* Open `student_<problem>.py` in the **Project files** tab (or in your editor).
+* Open `student_<problem>.py` in your editor.
 * Implement the single abstract method of `MySolver` (`solve` or `reoptimize`).
   The docstring lists the design questions; the `random_search_<problem>.py`
   file is the only complete algorithm given and a working example to copy.
@@ -293,7 +280,7 @@ MetaLab Suite/
 │       ├── plots.py               # ready-made matplotlib figures + save_figure
 │       ├── workspace.py           # ProblemWorkspace + loader + solver runner
 │       ├── gui.py                 # Streamlit base: sidebar, figures, traces,
-│       │                          #   local PNG/JSON saving, Project files tab
+│       │                          #   local PNG/JSON saving
 │       └── scoring.py             # Codabench ingestion/score plumbing
 ├── wind_farm_layout_optimization/ # Problem #1 — student assignment
 │   ├── student_wflo.py            # YOUR FILE: OOP skeleton (BaseWFLOSolver + MySolver)
@@ -369,12 +356,11 @@ The four GUIs do **not** duplicate their scaffolding:
   series into the run JSON.
 * `metalab.plots` — `convergence_figure`, `bar_figure`, `trace_figures`,
   `save_figure`.
-* `metalab.workspace` — `ProblemWorkspace` (instances, solvers, project files,
-  safe read/write), `load_module`, and the single `run_solver_script` with
-  wall/CPU timeout.
+* `metalab.workspace` — `ProblemWorkspace` (instances and solvers),
+  `load_module`, and the single `run_solver_script` with wall/CPU timeout.
 * `metalab.gui` — Streamlit chrome: sidebar, run + error handling, figure
-  sizing, `show_and_save_figure`, `render_student_graphics` (auto traces +
-  `figures(data)` hook), and `file_explorer` (Project files tab).
+  sizing, `show_and_save_figure`, and `render_student_graphics` (auto traces +
+  `figures(data)` hook).
 * `metalab.scoring` — Codabench ingestion/score plumbing.
 
 Each `given/app_<problem>.py` only defines its problem-specific `figure_*`

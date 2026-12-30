@@ -7,10 +7,10 @@ A :class:`ProblemWorkspace` describes the folder layout of one problem::
       instances/  solutions/
       given/  autograder/
 
-It discovers instances and solver scripts, lists the editable project files
-(for the GUI editor), and runs a solver script in a subprocess under the
-uniform command-line contract ``--instance <json> --out <json> --seed <int>``
-with a wall-clock and a CPU timeout.
+It discovers instances and solver scripts, and runs a solver script in a
+subprocess under the uniform command-line contract
+``--instance <json> --out <json> --seed <int>`` with a wall-clock and a CPU
+timeout.
 """
 
 from __future__ import annotations
@@ -27,17 +27,6 @@ from pathlib import Path
 from types import ModuleType
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-
-# Directories never shown in the file explorer / never walked.
-_SKIP_DIRS = {
-    ".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".ruff_cache",
-    ".mypy_cache", ".ipynb_checkpoints", "node_modules",
-}
-_TEXT_SUFFIXES = {
-    ".py", ".md", ".toml", ".json", ".txt", ".tex", ".yaml", ".yml", ".cfg", ".ini",
-}
-_TEXT_NAMES = {"LICENSE", ".gitignore", ".python-version"}
-_MAX_EDITABLE_BYTES = 400_000
 
 
 def load_module(path: str | Path, prefix: str = "module") -> ModuleType:
@@ -181,47 +170,3 @@ class ProblemWorkspace:
 
     def solvers(self) -> list[Path]:
         return sorted(p for p in self.folder.glob("*.py") if p.name not in self.non_solver_files)
-
-    # -- project files (for the GUI editor) ---------------------------------
-    def project_files(self) -> list[str]:
-        """Sorted repo-relative paths of editable text files.
-
-        Skips caches, virtual environments and embedded git repositories (e.g. a
-        nested clone), which should never show up in the GUI editor.
-        """
-        files: list[str] = []
-        root = self.repo_root
-        for dirpath, dirnames, filenames in os.walk(root):
-            current = Path(dirpath)
-            dirnames[:] = sorted(
-                d for d in dirnames
-                if d not in _SKIP_DIRS and not (current / d / ".git").exists()
-            )
-            for name in sorted(filenames):
-                path = Path(dirpath) / name
-                if path.suffix.lower() not in _TEXT_SUFFIXES and name not in _TEXT_NAMES:
-                    continue
-                try:
-                    if path.stat().st_size > _MAX_EDITABLE_BYTES:
-                        continue
-                except OSError:
-                    continue
-                files.append(path.relative_to(root).as_posix())
-        return sorted(files)
-
-    def resolve(self, rel: str) -> Path:
-        """Resolve a repo-relative path, refusing anything outside the repo."""
-        root = self.repo_root.resolve()
-        path = (root / rel).resolve()
-        if path != root and root not in path.parents:
-            raise ValueError(f"path escapes the repository: {rel}")
-        return path
-
-    def read_text(self, rel: str) -> str:
-        return self.resolve(rel).read_text(encoding="utf-8")
-
-    def write_text(self, rel: str, content: str) -> Path:
-        path = self.resolve(rel)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
-        return path

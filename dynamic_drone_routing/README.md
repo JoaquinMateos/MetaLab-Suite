@@ -66,7 +66,7 @@ regenerates them with seed 0 automatically.
      slider, and **Play** with a chosen **Play speed (s/frame)**;
    * **Show full paths** / **Also show full paths**.
 
-### 2.2 The Visualiser tab
+### 2.2 The visualiser
 
 After a run you get:
 
@@ -88,18 +88,7 @@ parcels). You can drop real PNGs named `drone.png`, `depot.png` and
 `package.png` into [`given/assets/`](given/assets/README.md) to use artwork
 instead.
 
-### 2.3 The Project files tab — edit without leaving the GUI
-
-Next to **Visualiser** there is a **Project files** tab:
-
-1. pick any text file of the repository (for example `student_ddrp.py`);
-2. edit it in the text box and press **Save** (**Revert** discards changes);
-3. use **Create a new file** to add e.g. `my_policy.py` under the repository;
-4. switch back to **Visualiser** and press **Run simulation** to see the effect.
-
-Only text files up to 400 KB are shown and paths cannot escape the repository.
-
-### 2.4 Where your results are saved
+### 2.3 Where your results are saved
 
 | Output | File |
 | --- | --- |
@@ -135,7 +124,7 @@ All commands below are run **from the repository root**, after `uv sync`.
 
 ## 4. Changing the solver
 
-Open `student_ddrp.py` (directly or in the **Project files** tab). It contains
+Open `student_ddrp.py`. It contains
 the abstract interface and an empty `MySolver`:
 
 ```python
@@ -178,8 +167,8 @@ Until you implement it, the command prints a friendly reminder.
 
 ### Writing a brand-new policy file
 
-Create `my_policy.py` in this folder (the **Create** button in **Project files**
-works too). Subclass `BaseSolver` and end the file with:
+Create `my_policy.py` in this folder. Subclass `BaseSolver` and end the file
+with:
 
 ```python
 from dynamic_drone_routing.student_ddrp import BaseSolver, run_cli
