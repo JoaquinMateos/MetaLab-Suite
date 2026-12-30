@@ -28,10 +28,9 @@ Local test (after running ``ingestion.py``)::
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
-from metalab.scoring import load_predictions, load_reference
+from metalab.scoring import load_predictions, load_reference, write_scores
 
 
 def compute_scores(predictions: dict, reference: dict) -> tuple[float, dict]:
@@ -63,11 +62,7 @@ def main(argv: list[str] | None = None) -> float:
     reference = load_reference(args.input_dir)
 
     score, per_instance = compute_scores(predictions, reference)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    scores = {"score": score, "instances": per_instance}
-    (args.output_dir / "scores.json").write_text(
-        json.dumps(scores, indent=2), encoding="utf-8"
-    )
+    write_scores(args.output_dir, score, per_instance, title="WFLO results")
 
     print("Per-instance scores:")
     for name, value in per_instance.items():

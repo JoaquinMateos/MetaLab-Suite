@@ -23,10 +23,9 @@ Codabench invocation (positional arguments)::
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
-from metalab.scoring import load_predictions
+from metalab.scoring import load_predictions, write_scores
 
 INVALID_PENALTY = 1e9
 UNSERVED_WEIGHT = 1000.0
@@ -75,11 +74,7 @@ def main(argv: list[str] | None = None) -> float:
     predictions = load_predictions(args.input_dir)
 
     total, per_instance = compute_scores(predictions)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    scores = {"score": total, "instances": per_instance}
-    (args.output_dir / "scores.json").write_text(
-        json.dumps(scores, indent=2), encoding="utf-8"
-    )
+    write_scores(args.output_dir, total, per_instance, title="DDRP results")
 
     print("Per-instance cost (lower is better; 1e9 = invalid):")
     for name, value in per_instance.items():

@@ -427,6 +427,22 @@ On Codabench the programs are invoked positionally as
 `python ingestion.py <input> <output> <submission>` and
 `python score.py <input> <output>`.
 
+### Uploading this assignment to Codabench
+
+The repository includes a Codabench v2 bundle builder. Build this benchmark and
+upload the zip once:
+
+```bash
+uv run python codabench/build_bundles.py --only dynamic_drone_routing
+```
+
+Upload `dist/codabench/dynamic_drone_routing_bundle.zip` via
+**Benchmarks -> Management -> Upload**. Students then download the starting kit,
+implement their policy, zip the `.py` file(s) and upload the zip under
+**My Submissions**. Their results appear on the **Results** leaderboard
+(`score`, `toy`, `hard`) plus a detailed results page. See
+[`../codabench/README.md`](../codabench/README.md) for the full guide.
+
 ---
 
 ## 9. Deliverables

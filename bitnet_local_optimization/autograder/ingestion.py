@@ -190,7 +190,7 @@ def run(
     print(f"Ingestion: {len(instances)} instance(s), submission = {submission}")
     module = load_module(submission)
     try:
-        solver_cls = find_solver_class(module, BaseSolver)
+        solver_cls = find_solver_class(module, BaseSolver, method_name="solve")
         solver_error = None
     except Exception as exc:  # noqa: BLE001
         solver_cls = None

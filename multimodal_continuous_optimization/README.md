@@ -439,6 +439,22 @@ On Codabench the programs are invoked positionally as
 `python score.py <input> <output>`; ingestion writes `predictions.json` and
 scoring reads it (JSON, or legacy `predictions.txt`) and writes `scores.json`.
 
+### Uploading this assignment to Codabench
+
+The repository includes a Codabench v2 bundle builder. Build this benchmark and
+upload the zip once:
+
+```bash
+uv run python codabench/build_bundles.py --only multimodal_continuous_optimization
+```
+
+Upload `dist/codabench/multimodal_continuous_optimization_bundle.zip` via
+**Benchmarks -> Management -> Upload**. Students then download the starting kit,
+implement their solver, zip the `.py` file(s) and upload the zip under
+**My Submissions**. Their results appear on the **Results** leaderboard
+(`score`, `toy`, `hard`) plus a detailed results page. See
+[`../codabench/README.md`](../codabench/README.md) for the full guide.
+
 ---
 
 ## 9. Instance schema (JSON)

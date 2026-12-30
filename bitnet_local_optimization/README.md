@@ -532,6 +532,24 @@ On Codabench the programs are invoked positionally as
 `python score.py <input> <output>`; ingestion writes `predictions.json` and
 scoring reads it (JSON, or legacy `predictions.txt`) and writes `scores.json`.
 
+### Uploading this assignment to Codabench
+
+The repository includes a Codabench v2 bundle builder. Build this benchmark and
+upload the zip once:
+
+```bash
+uv run python codabench/build_bundles.py --only bitnet_local_optimization
+```
+
+Upload `dist/codabench/bitnet_local_optimization_bundle.zip` via
+**Benchmarks -> Management -> Upload**. Students then download the starting kit,
+implement their local-search solver, zip the `.py` file(s) and upload the zip
+under **My Submissions**. Their results appear on the **Results** leaderboard
+(`score`, `toy`, `hard`) plus a detailed results page. The provided random
+search baseline triggers the validation checks (threshold/baseline) and serves
+as a starting point. See [`../codabench/README.md`](../codabench/README.md) for
+the full guide.
+
 ---
 
 ## 9. Instance schema (JSON)

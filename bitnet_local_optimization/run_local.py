@@ -68,7 +68,7 @@ def load_solver(spec: str) -> type[BaseSolver]:
         raise SystemExit(
             f"unknown solver '{spec}'. Use one of {sorted(KNOWN_SOLVERS)} or a path to a .py file."
         )
-    return find_solver_class(load_module(path), BaseSolver)
+    return find_solver_class(load_module(path), BaseSolver, method_name="solve")
 
 
 # ---------------------------------------------------------------------------

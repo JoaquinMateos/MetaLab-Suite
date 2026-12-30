@@ -26,10 +26,9 @@ Codabench invocation (positional arguments)::
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
-from metalab.scoring import load_predictions, load_reference
+from metalab.scoring import load_predictions, load_reference, write_scores
 
 SEVERE_PENALTY = 1e9
 
@@ -128,10 +127,7 @@ def main(argv: list[str] | None = None) -> float:
     reference = load_reference(args.input_dir)
 
     score, per_instance = compute_scores(predictions, reference)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "scores.json").write_text(
-        json.dumps({"score": score, "instances": per_instance}, indent=2), encoding="utf-8"
-    )
+    write_scores(args.output_dir, score, per_instance, title="BitNet results")
 
     print("Per-instance score (lower is better; 1e9 = invalid / penalised):")
     for name, prediction in predictions.get("instances", {}).items():

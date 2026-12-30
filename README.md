@@ -20,7 +20,8 @@ where students can:
 2. **run** a reference baseline solver,
 3. **explore** the solution space in a local web GUI,
 4. **record anything they need per step** and **draw their own figures**,
-5. **keep every run and every figure saved locally** under `solutions/`.
+5. **keep every run and every figure saved locally** under `solutions/`,
+6. **submit** their solver to Codabench and track results on a leaderboard.
 
 Everything is managed with a single [**uv**](https://docs.astral.sh/uv/) project:
 one lockfile, one virtual environment, many problems.
@@ -260,6 +261,49 @@ This only affects your local GUI — grading uses the simulator, not the app.
 
 ---
 
+## Codabench integration
+
+Each problem can be published as a **Codabench v2 benchmark** so students can
+upload their own metaheuristic and see their results on the leaderboard.
+
+Build all four upload bundles (written to the git-ignored `dist/codabench/`):
+
+```bash
+uv run python codabench/build_bundles.py
+```
+
+Each `dist/codabench/<problem>_bundle.zip` contains the task definition, pages,
+shared instances, ingestion/scoring programs, reference data and a starting kit.
+
+### Publishing (course organizer)
+
+1. Upload `<problem>_bundle.zip` on Codabench via **Benchmarks -> Management
+   -> Upload** (one benchmark per problem).
+2. Share the benchmark link with students. They can download the starting kit
+   (template solver + working baseline) from the benchmark page.
+3. Results appear automatically on the **Results** leaderboard after each
+   submission: the overall `score`, the per-instance `toy` and `hard` values,
+   and a detailed results page.
+
+### Submitting (student)
+
+1. Implement your metaheuristic locally in `student_<problem>.py` (or a new
+   `.py` file defining a concrete solver class).
+2. Zip your solver file(s), e.g. `zip submission.zip student_bitnet.py` (or
+   `solver.py`).
+3. Upload the zip under **My Submissions** on the Codabench benchmark page.
+
+The ingestion program runs the shared `toy` and `hard` instances with the
+problem's timeout and validity checks; the scoring program writes Codabench's
+`scores.json` (`score`, `toy`, `hard`) plus `detailed_results.html`.
+
+Bundles run on Codabench's default `codalab/codalab-legacy:py312` image (NumPy
+and SciPy are included; SimPy is vendored into the DDRP bundle). A custom image
+is optional — see [`codabench/README.md`](codabench/README.md) for the full
+guide, bundle layout, Dockerfile and local dry-run instructions.
+
+---
+
 ## Repository structure
 
 ```
@@ -273,6 +317,10 @@ MetaLab Suite/
 │   ├── wind_farm_layout_optimization.pdf   # assignment (theory)
 │   ├── dynamic_drone_routing.pdf           # advanced
 │   └── multimodal_continuous_optimization.pdf
+├── codabench/                     # Codabench v2 bundle builder + upload guide
+│   ├── build_bundles.py           # builds dist/codabench/<problem>_bundle.zip
+│   ├── Dockerfile                 # optional custom image
+│   └── README.md
 ├── src/
 │   └── metalab/                   # shared layer used by every problem
 │       ├── __init__.py
@@ -345,8 +393,9 @@ the provided tools and the autograder are tucked into subfolders.
 | `given/simulator_<problem>.py` | Provided: the objective / simulation (the "ground truth") |
 | `given/generate_instances_<problem>.py` | Provided: builds the `toy` and `hard` instances |
 | `given/app_<problem>.py` | Provided: Streamlit GUI (a thin plotting layer over `metalab.gui`) |
-| `autograder/ingestion.py`, `autograder/score.py` | Backend: Codabench autograder |
+| `autograder/ingestion.py`, `autograder/score.py` | Backend: Codabench ingestion + scoring programs |
 | `README.md` | Technical guide: GUI tour, solver workflow, graphics guide |
+| `codabench/build_bundles.py` | Packages every problem into an uploadable Codabench bundle |
 
 ### Shared layer (`src/metalab/`)
 
