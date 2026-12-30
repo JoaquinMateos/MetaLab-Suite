@@ -240,15 +240,16 @@ class SignalEnvironment:
         return max(0, self.budget - self.evaluations)
 
     def random_solution(self, rng: np.random.Generator | None = None) -> np.ndarray:
-        rng = rng if rng is not None else np.random.default_rng(self.instance.seed)
+        if rng is None:
+            rng = np.random.default_rng(self.instance.seed)
         return rng.uniform(self.instance.lower, self.instance.upper, size=self.dimension)
 
     @staticmethod
-    def clip(x: Sequence[float], lower: float, upper: float) -> np.ndarray:
+    def clip(x: Sequence[float] | np.ndarray, lower: float, upper: float) -> np.ndarray:
         return np.clip(np.asarray(x, dtype=float), lower, upper)
 
     # -- the objective ------------------------------------------------------
-    def evaluate(self, x: Sequence[float]) -> float:
+    def evaluate(self, x: Sequence[float] | np.ndarray) -> float:
         """Evaluate the terrain at ``x`` and count the evaluation.
 
         Raises :class:`EvaluationBudgetExceeded` in strict mode once the budget
@@ -273,7 +274,9 @@ class SignalEnvironment:
             self.trace.append((self.evaluations, value))
         return value
 
-    def evaluate_many(self, population: Sequence[Sequence[float]]) -> list[float]:
+    def evaluate_many(
+        self, population: Sequence[Sequence[float] | np.ndarray]
+    ) -> list[float]:
         """Evaluate a whole population (counts as ``len(population)`` calls)."""
         return [self.evaluate(point) for point in population]
 

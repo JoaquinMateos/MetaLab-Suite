@@ -22,6 +22,7 @@ import re
 import tempfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any
 
 import matplotlib
 
@@ -52,7 +53,7 @@ def header(title: str, caption: str) -> None:
     st.caption(caption)
 
 
-def metrics(items: Iterable[tuple[str, object]]) -> None:
+def metrics(items: Iterable[tuple[str, Any]]) -> None:
     """Render a row of ``(label, value)`` metric cards."""
     items = list(items)
     cols = st.columns(len(items))
@@ -63,7 +64,7 @@ def metrics(items: Iterable[tuple[str, object]]) -> None:
 # ---------------------------------------------------------------------------
 # Figures: tight PNG + viewport-friendly width
 # ---------------------------------------------------------------------------
-def figure_png(fig: plt.Figure, dpi: int = 115) -> bytes:
+def figure_png(fig: Figure, dpi: int = 115) -> bytes:
     """Render a figure to tightly-cropped PNG bytes and close it."""
     buffer = io.BytesIO()
     fig.savefig(buffer, format="png", dpi=dpi, bbox_inches="tight", pad_inches=0.12)
@@ -76,7 +77,7 @@ def fit_width(aspect: float, max_height: int = 540, max_width: int = 1040) -> in
     return int(min(max_width, max(360, max_height * aspect)))
 
 
-def show_figure(fig: plt.Figure, aspect: float | None = None,
+def show_figure(fig: Figure, aspect: float | None = None,
                 max_height: int = 540) -> None:
     """Display a matplotlib figure fitted to the viewport."""
     if aspect is None:
@@ -106,12 +107,12 @@ def save_png(ws: ProblemWorkspace, data: dict, name: str, png: bytes) -> str:
     return target.relative_to(ws.repo_root).as_posix()
 
 
-def save_figure(ws: ProblemWorkspace, data: dict, fig: plt.Figure, name: str) -> str:
+def save_figure(ws: ProblemWorkspace, data: dict, fig: Figure, name: str) -> str:
     """Save a figure as PNG under ``solutions/figures/`` (returns its relative path)."""
     return save_png(ws, data, name, figure_png(fig))
 
 
-def show_and_save_figure(ws: ProblemWorkspace, data: dict, fig: plt.Figure,
+def show_and_save_figure(ws: ProblemWorkspace, data: dict, fig: Figure,
                          name: str, aspect: float | None = None,
                          max_height: int = 540) -> str:
     """Display a figure fitted to the viewport *and* save it locally as PNG."""

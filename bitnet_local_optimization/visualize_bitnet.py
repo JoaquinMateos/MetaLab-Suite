@@ -36,6 +36,7 @@ if str(ROOT) not in sys.path:
 
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Circle  # noqa: E402
 
@@ -146,7 +147,7 @@ def decision_boundary_figure(
     weights: Any,
     resolution: int = 140,
     title: str | None = None,
-) -> plt.Figure:
+) -> Figure:
     """2-D decision regions with the dataset points and misclassifications."""
     fig, ax = plt.subplots(figsize=(7.2, 6.2))
     metrics = _draw_decision(ax, instance, weights, resolution)
@@ -166,7 +167,7 @@ def network_figure(
     instance: Instance,
     weights: Any,
     title: str | None = None,
-) -> plt.Figure:
+) -> Figure:
     """Draw the MLP: active edges coloured by sign, pruned 0 edges faded."""
     arch = tuple(int(v) for v in instance.arch)
     layers = unpack_weights(weights, arch)
@@ -281,7 +282,7 @@ def network_figure(
 # ---------------------------------------------------------------------------
 # Convergence
 # ---------------------------------------------------------------------------
-def convergence_figure(data: Any, title: str | None = None) -> plt.Figure:
+def convergence_figure(data: Any, title: str | None = None) -> Figure:
     """Best cost and accuracy vs evaluations from a run dict or trace list."""
     if isinstance(data, dict):
         trace = data.get("trace") or []
@@ -312,7 +313,7 @@ def convergence_figure(data: Any, title: str | None = None) -> plt.Figure:
         ax.set_xlabel("evaluations")
         ax.set_ylabel("best cost (lower is better)", color="#16a34a")
         ax.tick_params(axis="y", labelcolor="#16a34a")
-        lines = list(ax.get_lines())
+        lines: list[Any] = list(ax.get_lines())
         if all(len(point) >= 3 for point in trace):
             accuracies = [float(point[2]) for point in trace]
             right = ax.twinx()
@@ -324,7 +325,7 @@ def convergence_figure(data: Any, title: str | None = None) -> plt.Figure:
             right.set_ylim(0.0, 1.02)
             right.tick_params(axis="y", labelcolor="#2563eb")
             lines.append(acc_line)
-        ax.legend(lines, [line.get_label() for line in lines], fontsize=8, loc="best")
+        ax.legend(lines, [str(line.get_label()) for line in lines], fontsize=8, loc="best")
     ax.grid(alpha=0.3)
     default = f"{instance_name or 'run'} | convergence" + (f" ({solver})" if solver else "")
     ax.set_title(title or default)
@@ -338,7 +339,7 @@ def comparison_figure(
     instance: Instance,
     solutions: dict[str, Any],
     resolution: int = 120,
-) -> plt.Figure:
+) -> Figure:
     """Side-by-side decision boundaries for two (or more) solutions."""
     items = list(solutions.items())
     if not items:

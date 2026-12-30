@@ -64,7 +64,7 @@ class BaseSolver(Tracer, ABC):
 
     def __init__(
         self,
-        evaluate: Callable[[Sequence[float]], float],
+        evaluate: Callable[[Sequence[float] | np.ndarray], float],
         dimension: int,
         lower: float,
         upper: float,
@@ -99,11 +99,11 @@ class BaseSolver(Tracer, ABC):
         """``size`` uniformly random points (shape ``(size, dimension)``)."""
         return self.rng.uniform(self.lower, self.upper, size=(size, self.dimension))
 
-    def clip(self, x: Sequence[float]) -> np.ndarray:
+    def clip(self, x: Sequence[float] | np.ndarray) -> np.ndarray:
         """Keep a candidate inside the domain."""
         return np.clip(np.asarray(x, dtype=float), self.lower, self.upper)
 
-    def query(self, x: Sequence[float]) -> float:
+    def query(self, x: Sequence[float] | np.ndarray) -> float:
         """Evaluate ``x`` (one budget unit) and update the incumbent.
 
         Returns the (minimised) cost. Raises :class:`BudgetExhausted` if the

@@ -34,7 +34,7 @@ class RandomSearchSolver(BaseSolver):
             self.query(self.propose())  # one random point, one evaluation
             if self.best_value < previous:  # new incumbent: record it for the GUI
                 self.trace(best=self.best_value, evaluations=self.queries)
-        return self.best_x
+        return self.best_x if self.best_x is not None else self.propose()
 
 
 if __name__ == "__main__":

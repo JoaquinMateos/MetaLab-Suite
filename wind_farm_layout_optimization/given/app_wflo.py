@@ -26,6 +26,7 @@ if str(ROOT) not in sys.path:
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import streamlit as st  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.patches import Polygon as MplPolygon  # noqa: E402
 
 from metalab import gui  # noqa: E402
@@ -56,7 +57,7 @@ def wake_cone(env: WindFarmEnvironment, position, direction_deg: float,
     return np.vstack([left, right[::-1]])
 
 
-def figure_layout(env, layout, scenario, draw_cones: bool = True) -> plt.Figure:
+def figure_layout(env, layout, scenario, draw_cones: bool = True) -> Figure:
     inst = env.instance
     x0, y0, x1, y1 = polygon_bounds(inst.terrain)
     fig, ax = plt.subplots(figsize=(9, 6.5))
@@ -102,7 +103,7 @@ def figure_layout(env, layout, scenario, draw_cones: bool = True) -> plt.Figure:
     return fig
 
 
-def convergence_figure(history: list[float], solver: str) -> plt.Figure:
+def convergence_figure(history: list[float], solver: str) -> Figure:
     fig, ax = plt.subplots(figsize=(6, 4.5))
     ax.plot(history, color="darkgreen")
     ax.set_xlabel("iteration")

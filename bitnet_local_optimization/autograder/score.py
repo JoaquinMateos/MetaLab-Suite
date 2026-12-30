@@ -75,7 +75,7 @@ def prediction_checks(
     if prediction.get("deterministic") is False:
         return False, "non-deterministic execution"
     weights = prediction.get("best_weights")
-    if not is_valid_ternary(weights):
+    if not isinstance(weights, (list, tuple)) or not is_valid_ternary(weights):
         return False, "best_weights is not a ternary vector"
     expected = prediction.get("n_params")
     if expected is not None and len(weights) != int(expected):

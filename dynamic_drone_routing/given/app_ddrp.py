@@ -32,6 +32,7 @@ if str(ROOT) not in sys.path:
 
 import matplotlib.pyplot as plt  # noqa: E402
 import streamlit as st  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Circle, Rectangle  # noqa: E402
 from matplotlib.patches import Polygon as MplPolygon  # noqa: E402
@@ -174,7 +175,7 @@ def _draw_depot(ax, x: float, y: float, scale: float, zorder: int = 6) -> None:
 # Figure
 # ---------------------------------------------------------------------------
 def figure_run(data: dict, t: float, show_full_paths: bool,
-               workday: float | None = None) -> plt.Figure:
+               workday: float | None = None) -> Figure:
     depot = tuple(data["depot"])
     orders = data["orders"]
     deliveries = {int(k): v for k, v in data["report"]["deliveries"].items()}
@@ -351,6 +352,8 @@ def render_visualiser(ws: ProblemWorkspace, data: dict | None, workday: float) -
     n_steps = len(step_times)
 
     play = False
+    step = 0
+    speed = 0.2
     if mode == "Bulk (final)":
         t = float(report["makespan"]) if report["makespan"] else workday
         show_full = st.sidebar.checkbox("Show full paths", value=True)

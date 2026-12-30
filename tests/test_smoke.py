@@ -250,7 +250,7 @@ def test_ddrp_ingestion_run_instance_is_valid() -> None:
 def test_ddrp_skeleton_raises_until_implemented() -> None:
     instance = build_ddrp("toy", seed=0)
     try:
-        student_ddrp.MySolver(instance, seed=0).reoptimize(None)
+        student_ddrp.MySolver(instance, seed=0).reoptimize(None)  # type: ignore[arg-type]
     except NotImplementedError:
         pass
     else:  # pragma: no cover
@@ -375,6 +375,7 @@ def test_mmco_skeleton_and_query_guards() -> None:
     solver = MMCORandomSearchSolver(env2.evaluate, instance.dimension, instance.lower,
                                     instance.upper, instance.max_evaluations, seed=0)
     solver.solve()
+    assert solver.best_x is not None
     try:
         solver.query(solver.best_x)
     except BudgetExhausted:
@@ -680,6 +681,7 @@ def test_bitnet_ingestion_checks_validity_budget_and_determinism(tmp_path: Path)
 
         def solve(self):
             self.evaluate([2] * self.n_params)
+            return self.propose()
 
     bad = run_bitnet_solver(instance, BadVector, wall_limit=30, cpu_limit=30, seed=0)
     assert not bad["valid"] and bad["invalid_calls"] == 1
@@ -804,7 +806,8 @@ def test_tracer_records_numpy_and_trace_figures() -> None:
         plt.close(fig)
 
     pair_fig = plots_lib.convergence_figure([(1, 2.0), (2, 1.0)])
-    assert pair_fig.axes[0].lines[0].get_xdata().tolist() == [1, 2]
+    xdata = np.asarray(pair_fig.axes[0].lines[0].get_xdata())
+    assert xdata.tolist() == [1, 2]
     plt.close(pair_fig)
 
 

@@ -27,6 +27,7 @@ if str(ROOT) not in sys.path:
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import streamlit as st  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
 
 from metalab import gui  # noqa: E402
 from metalab.workspace import ProblemWorkspace  # noqa: E402
@@ -36,7 +37,7 @@ from multimodal_continuous_optimization.given.simulator_mmco import FUNCTIONS  #
 # ---------------------------------------------------------------------------
 # Problem-specific plotting
 # ---------------------------------------------------------------------------
-def landscape_figure(data: dict) -> plt.Figure:
+def landscape_figure(data: dict) -> Figure:
     """2-D: the terrain with the signal and the best point; n-D: coordinates."""
     inst = data["instance"]
     report = data["report"]
@@ -78,7 +79,7 @@ def landscape_figure(data: dict) -> plt.Figure:
     return fig
 
 
-def convergence_figure(data: dict) -> plt.Figure:
+def convergence_figure(data: dict) -> Figure:
     trace = data.get("trace") or []
     fig, ax = plt.subplots(figsize=(7, 4.5))
     if trace:

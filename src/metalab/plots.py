@@ -22,6 +22,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 
 
 def _xy(series) -> tuple[list, list]:
@@ -39,7 +40,7 @@ def convergence_figure(
     ylabel: str = "value",
     reference: float | None = None,
     color: str = "#16a34a",
-) -> plt.Figure:
+) -> Figure:
     """Best-so-far curve from a list of values or of ``(x, y)`` pairs.
 
     ``reference`` draws an optional dashed horizontal line (e.g. the optimum).
@@ -65,7 +66,7 @@ def bar_figure(
     second_name: str = "second",
     title: str = "",
     ylabel: str = "",
-) -> plt.Figure:
+) -> Figure:
     """Grouped bars for one or two series (e.g. best point vs optimum per dimension)."""
     fig, ax = plt.subplots(figsize=(8, 5.2))
     idx = list(range(len(labels)))
@@ -84,7 +85,7 @@ def bar_figure(
     return fig
 
 
-def save_figure(fig: plt.Figure, path: str | Path, dpi: int = 115) -> Path:
+def save_figure(fig: Figure, path: str | Path, dpi: int = 115) -> Path:
     """Save a figure to ``path`` (tightly cropped) and close it."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -119,7 +120,7 @@ def scalar_traces(traces: dict) -> dict[str, list]:
     return out
 
 
-def trace_figures(traces: dict) -> dict[str, plt.Figure]:
+def trace_figures(traces: dict) -> dict[str, Figure]:
     """One small convergence figure per numeric trace recorded by the solver."""
     return {
         key: convergence_figure(series, title=key, ylabel=key)
